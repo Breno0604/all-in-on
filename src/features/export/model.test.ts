@@ -1,12 +1,11 @@
-import assert from "node:assert/strict";
-import { test } from "node:test";
+import { expect, test } from "vitest";
 import {
   csvCell,
   exportCsv,
   exportFileName,
   exportJson,
   type ExportData,
-} from "./model.ts";
+} from "./model";
 
 const data: ExportData = {
   boards: [
@@ -36,33 +35,33 @@ const data: ExportData = {
 
 test("JSON completo preserva IDs, relações e versão", () => {
   const parsed = JSON.parse(exportJson(data, new Date("2026-12-30T20:00:00Z")));
-  assert.equal(parsed.format, "all-in-on");
-  assert.equal(parsed.version, 1);
-  assert.equal(parsed.exportedAt, "2026-12-30T20:00:00.000Z");
-  assert.equal(parsed.tasks[0].boardId, "b1");
-  assert.equal(parsed.customValues[1].numberValue, 42);
+  expect(parsed.format).toBe("all-in-on");
+  expect(parsed.version).toBe(1);
+  expect(parsed.exportedAt).toBe("2026-12-30T20:00:00.000Z");
+  expect(parsed.tasks[0].boardId).toBe("b1");
+  expect(parsed.customValues[1].numberValue).toBe(42);
 });
 
 test("CSV tem cabeçalho, colunas personalizadas e valores", () => {
   const csv = exportCsv(data);
-  assert.ok(csv.startsWith("﻿"));
+  expect(csv.startsWith("﻿")).toBeTruthy();
   const lines = csv.trimEnd().split("\r\n");
-  assert.equal(lines.length, 3);
-  assert.match(lines[0]!, /Trabalho: Equipe;Trabalho: Quantidade$/);
-  assert.match(lines[1]!, /;A;42$/);
-  assert.match(lines[2]!, /Segunda;A fazer;;;;;;$/);
+  expect(lines.length).toBe(3);
+  expect(lines[0]!).toMatch(/Trabalho: Equipe;Trabalho: Quantidade$/);
+  expect(lines[1]!).toMatch(/;A;42$/);
+  expect(lines[2]!).toMatch(/Segunda;A fazer;;;;;;$/);
 });
 
 test("CSV escapa aspas, separador e fórmula", () => {
-  assert.equal(csvCell('a"b;c'), '"a""b;c"');
-  assert.equal(csvCell("=SOMA(A1)"), "'=SOMA(A1)");
-  assert.equal(csvCell("simples"), "simples");
-  assert.match(exportCsv(data), /;'=SOMA\(A1:A2\);/);
+  expect(csvCell('a"b;c')).toBe('"a""b;c"');
+  expect(csvCell("=SOMA(A1)")).toBe("'=SOMA(A1)");
+  expect(csvCell("simples")).toBe("simples");
+  expect(exportCsv(data)).toMatch(/;'=SOMA\(A1:A2\);/);
 });
 
 test("vazio gera só cabeçalho e nome de arquivo com data", () => {
   const csv = exportCsv({ boards: [], tasks: [], customColumns: [], customValues: [] });
-  assert.equal(csv.trimEnd().split("\r\n").length, 1);
-  assert.equal(exportFileName("csv", new Date("2026-12-30T00:00:00Z")), "all-in-on-2026-12-30.csv");
-  assert.equal(exportFileName("json", new Date("2026-12-30T00:00:00Z")), "all-in-on-2026-12-30.json");
+  expect(csv.trimEnd().split("\r\n").length).toBe(1);
+  expect(exportFileName("csv", new Date("2026-12-30T00:00:00Z"))).toBe("all-in-on-2026-12-30.csv");
+  expect(exportFileName("json", new Date("2026-12-30T00:00:00Z"))).toBe("all-in-on-2026-12-30.json");
 });

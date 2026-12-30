@@ -1,0 +1,362 @@
+import { useMemo, useState } from "react";
+import {
+  TASK_STATUSES,
+  statusBattery,
+  type TaskLike,
+  type TaskStatus,
+} from "../tasks/model.ts";
+import {
+  CUSTOM_COLUMN_TYPES,
+  CUSTOM_COLUMN_TYPE_LABELS,
+  formatCellValue,
+  parseCellInput,
+  validateColumnInput,
+  type CustomColumn,
+  type CustomColumnInput,
+  type CustomColumnType,
+  type CustomValue,
+} from "./model.ts";
+import "./TableView.css";
+
+export interface TableBoard {
+  id: string;
+  name: string;
+  color: string;
+}
+
+export type TableValues = Readonly<
+  Record<string, Readonly<Record<string, CustomValue | null>>>
+>;
+
+export interface TableViewProps {
+  board: TableBoard;
+  tasks: readonly TaskLike[];
+  columns: readonly CustomColumn[];
+  values?: TableValues;
+  onOpenTask?: (task: TaskLike) => void;
+  onStatusChange?: (task: TaskLike, status: TaskStatus) => void;
+  onCellChange?: (
+    task: TaskLike,
+    column: CustomColumn,
+    value: CustomValue | null,
+  ) => void;
+  onAddTask?: () => void;
+  onAddColumn?: (input: CustomColumnInput) => void;
+  onDeleteColumn?: (column: CustomColumn) => void;
+}
+
+const PRIORITY_CLASS: Record<string, string> = {
+  Alta: "is-high",
+  Média: "is-medium",
+  Baixa: "is-low",
+};
+
+function formatDue(task: TaskLike): string {
+  if (!task.dueDate) return "—";
+  const [year, month, day] = task.dueDate.split("-");
+  const date = `${day}/${month}/${year}`;
+  return task.dueTime ? `${date} ${task.dueTime}` : date;
+}
+
+export function TableView({
+  board,
+  tasks,
+  columns,
+  values = {},
+  onOpenTask,
+  onStatusChange,
+  onCellChange,
+  onAddTask,
+  onAddColumn,
+  onDeleteColumn,
+}: TableViewProps) {
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [addingColumn, setAddingColumn] = useState(false);
+  const [columnName, setColumnName] = useState("");
+  const [columnType, setColumnType] = useState<CustomColumnType>("text");
+  const [columnOptions, setColumnOptions] = useState("");
+
+  const orderedColumns = useMemo(
+    () => [...columns].sort((a, b) => a.order - b.order),
+    [columns],
+  );
+  const battery = statusBattery(tasks);
+
+  function startEdit(task: TaskLike, column: CustomColumn) {
+    const value = values[task.id]?.[column.id] ?? null;
+    setEditing(`${task.id}:${column.id}`);
+    setDraft(
+      value?.kind === "date" || value?.kind === "number"
+        ? String(value.value)
+        : formatCellValue(value),
+    );
+    setError(null);
+  }
+
+  function commitEdit(task: TaskLike, column: CustomColumn) {
+    const result = parseCellInput(column, draft);
+    if (!result.ok) {
+      setError(result.errors[0] ?? "Valor inválido.");
+      return;
+    }
+    onCellChange?.(task, column, result.value);
+    setEditing(null);
+    setError(null);
+  }
+
+  function submitColumn() {
+    const input: CustomColumnInput = {
+      boardId: board.id,
+      name: columnName,
+      type: columnType,
+      order: orderedColumns.length,
+      ...(columnType === "choice"
+        ? {
+            options: columnOptions
+              .split(",")
+              .map((option) => option.trim())
+              .filter(Boolean),
+          }
+        : {}),
+    };
+    const result = validateColumnInput(input, orderedColumns);
+    if (!result.ok) {
+      setError(result.errors[0] ?? "Coluna inválida.");
+      return;
+    }
+    onAddColumn?.(result.value);
+    setAddingColumn(false);
+    setColumnName("");
+    setColumnOptions("");
+    setError(null);
+  }
+
+  return (
+    <section className="table-view" aria-label={`Tabela do quadro ${board.name}`}>
+      <header className="table-view__group">
+        <h2 style={{ color: board.color }}>{board.name}</h2>
+        <span className="table-view__count">{tasks.length} itens</span>
+        <span
+          className="table-view__battery"
+          role="img"
+          aria-label={`Bateria de status: ${Math.round(battery.done * 100)}% feito, ${Math.round(battery.doing * 100)}% fazendo, ${Math.round(battery.todo * 100)}% a fazer`}
+        >
+          <i style={{ width: `${battery.done * 100}%` }} className="is-done" />
+          <i style={{ width: `${battery.doing * 100}%` }} className="is-doing" />
+          <i style={{ width: `${battery.todo * 100}%` }} className="is-todo" />
+        </span>
+      </header>
+
+      {error ? (
+        <p className="table-view__error" role="alert">
+          {error}
+        </p>
+      ) : null}
+
+      <div className="table-view__scroll">
+        <table className="table-view__table">
+          <thead>
+            <tr>
+              <th scope="col" className="is-sticky">Nome</th>
+              <th scope="col">Status</th>
+              <th scope="col">Prazo</th>
+              <th scope="col">Prioridade</th>
+              {orderedColumns.map((column) => (
+                <th scope="col" key={column.id}>
+                  <span className="table-view__column-head">
+                    {column.name}
+                    {onDeleteColumn ? (
+                      <button
+                        type="button"
+                        aria-label={`Excluir coluna ${column.name}`}
+                        onClick={() => onDeleteColumn(column)}
+                      >
+                        ×
+                      </button>
+                    ) : null}
+                  </span>
+                </th>
+              ))}
+              {onAddColumn ? (
+                <th scope="col" className="is-add">
+                  <button
+                    type="button"
+                    aria-label="Adicionar coluna"
+                    onClick={() => setAddingColumn((open) => !open)}
+                  >
+                    +
+                  </button>
+                </th>
+              ) : null}
+            </tr>
+          </thead>
+          <tbody>
+            {tasks.map((task) => (
+              <tr key={task.id}>
+                <td
+                  className="is-sticky table-view__name"
+                  style={{ boxShadow: `inset 6px 0 0 ${board.color}` }}
+                >
+                  <button type="button" onClick={() => onOpenTask?.(task)}>
+                    {task.name}
+                  </button>
+                </td>
+                <td className="is-full">
+                  <select
+                    aria-label={`Status de ${task.name}`}
+                    className={`table-view__status is-${task.status === "A fazer" ? "todo" : task.status === "Fazendo" ? "doing" : task.status === "Feito" ? "done" : "archived"}`}
+                    value={task.status}
+                    disabled={!onStatusChange}
+                    onChange={(event) =>
+                      onStatusChange?.(task, event.target.value as TaskStatus)
+                    }
+                  >
+                    {TASK_STATUSES.map((status) => (
+                      <option key={status} value={status}>
+                        {status}
+                      </option>
+                    ))}
+                  </select>
+                </td>
+                <td>{formatDue(task)}</td>
+                <td className="is-full">
+                  {task.priority ? (
+                    <span
+                      className={`table-view__priority ${PRIORITY_CLASS[task.priority] ?? ""}`}
+                    >
+                      {task.priority}
+                    </span>
+                  ) : (
+                    "—"
+                  )}
+                </td>
+                {orderedColumns.map((column) => {
+                  const key = `${task.id}:${column.id}`;
+                  const value = values[task.id]?.[column.id] ?? null;
+                  return (
+                    <td key={column.id}>
+                      {editing === key ? (
+                        column.type === "choice" ? (
+                          <select
+                            autoFocus
+                            aria-label={`${column.name} de ${task.name}`}
+                            value={draft}
+                            onChange={(event) => setDraft(event.target.value)}
+                            onBlur={() => commitEdit(task, column)}
+                          >
+                            <option value="">—</option>
+                            {(column.options ?? []).map((option) => (
+                              <option key={option} value={option}>
+                                {option}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <input
+                            autoFocus
+                            aria-label={`${column.name} de ${task.name}`}
+                            type={
+                              column.type === "date"
+                                ? "date"
+                                : column.type === "number"
+                                  ? "text"
+                                  : "text"
+                            }
+                            inputMode={
+                              column.type === "number" ? "decimal" : undefined
+                            }
+                            value={draft}
+                            onChange={(event) => setDraft(event.target.value)}
+                            onBlur={() => commitEdit(task, column)}
+                            onKeyDown={(event) => {
+                              if (event.key === "Enter") commitEdit(task, column);
+                              if (event.key === "Escape") setEditing(null);
+                            }}
+                          />
+                        )
+                      ) : (
+                        <button
+                          type="button"
+                          className="table-view__cell"
+                          disabled={!onCellChange}
+                          aria-label={`Editar ${column.name} de ${task.name}`}
+                          onClick={() => startEdit(task, column)}
+                        >
+                          {formatCellValue(value) || "—"}
+                        </button>
+                      )}
+                    </td>
+                  );
+                })}
+                {onAddColumn ? <td aria-hidden="true" /> : null}
+              </tr>
+            ))}
+            {tasks.length === 0 ? (
+              <tr>
+                <td colSpan={5 + orderedColumns.length}>
+                  Nenhuma tarefa neste quadro.
+                </td>
+              </tr>
+            ) : null}
+          </tbody>
+        </table>
+      </div>
+
+      {addingColumn ? (
+        <form
+          className="table-view__new-column"
+          onSubmit={(event) => {
+            event.preventDefault();
+            submitColumn();
+          }}
+        >
+          <label>
+            Nome da coluna
+            <input
+              autoFocus
+              value={columnName}
+              maxLength={40}
+              onChange={(event) => setColumnName(event.target.value)}
+            />
+          </label>
+          <label>
+            Tipo
+            <select
+              value={columnType}
+              onChange={(event) =>
+                setColumnType(event.target.value as CustomColumnType)
+              }
+            >
+              {CUSTOM_COLUMN_TYPES.map((type) => (
+                <option key={type} value={type}>
+                  {CUSTOM_COLUMN_TYPE_LABELS[type]}
+                </option>
+              ))}
+            </select>
+          </label>
+          {columnType === "choice" ? (
+            <label>
+              Opções, separadas por vírgula
+              <input
+                value={columnOptions}
+                onChange={(event) => setColumnOptions(event.target.value)}
+              />
+            </label>
+          ) : null}
+          <button type="submit">Criar coluna</button>
+          <button type="button" onClick={() => setAddingColumn(false)}>
+            Cancelar
+          </button>
+        </form>
+      ) : null}
+
+      {onAddTask ? (
+        <button type="button" className="table-view__add" onClick={onAddTask}>
+          + Adicionar item
+        </button>
+      ) : null}
+    </section>
+  );
+}

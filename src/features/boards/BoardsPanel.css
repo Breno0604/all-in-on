@@ -1,0 +1,188 @@
+@import "../../shared/styles/tokens.css";
+
+.boards-panel {
+  font-family: var(--font-body);
+  color: var(--color-text);
+}
+.boards-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+.boards-panel__title {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: var(--font-size-17);
+  font-weight: var(--font-weight-semibold);
+}
+.boards-panel__empty {
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-13);
+  text-align: center;
+}
+.boards-list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.boards-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  border-radius: var(--radius-md);
+}
+.boards-row:hover {
+  background: var(--color-surface-hover);
+}
+.boards-row--selected {
+  background: var(--color-action-soft);
+}
+.boards-row__main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex: 1;
+  min-width: 0;
+  min-height: var(--touch-target);
+  padding: 0 var(--space-3);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-medium);
+  text-align: left;
+  cursor: pointer;
+}
+.boards-row__dot {
+  width: 0.75rem;
+  height: 0.75rem;
+  flex: 0 0 auto;
+  border-radius: var(--radius-sm);
+}
+.boards-row__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.boards-row__count {
+  min-width: 1.625rem;
+  padding: 0.125rem var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-12);
+  text-align: center;
+}
+.boards-row__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-14);
+  cursor: pointer;
+}
+.boards-row__action:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+.boards-row__action--danger:hover {
+  color: var(--color-danger);
+}
+.boards-row__main:focus-visible,
+.boards-row__action:focus-visible,
+.boards-swatch input:focus-visible + .boards-swatch__dot {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.boards-form {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+.boards-form__label {
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-muted);
+}
+.boards-form__input {
+  min-height: var(--touch-target);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 1rem;
+}
+.boards-form__colors {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.boards-form__swatches {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.boards-swatch {
+  display: inline-flex;
+  cursor: pointer;
+}
+.boards-swatch input {
+  position: absolute;
+  opacity: 0;
+}
+.boards-swatch__dot {
+  width: var(--touch-target);
+  height: var(--touch-target);
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 12%);
+}
+.boards-swatch input:checked + .boards-swatch__dot {
+  box-shadow:
+    0 0 0 2px var(--color-surface),
+    0 0 0 4px var(--color-focus);
+}
+.boards-form__error {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: var(--font-size-13);
+}
+.boards-form__actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.boards-confirm {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-md);
+  background: var(--color-danger-soft);
+  font-size: var(--font-size-14);
+}
+.boards-confirm p {
+  margin: 0;
+}

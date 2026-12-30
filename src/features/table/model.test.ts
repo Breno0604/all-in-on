@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import {
   formatCellValue,
   fromValueFields,
@@ -10,7 +9,7 @@ import {
   validateColumnUpdate,
   validateValue,
   type CustomColumn,
-} from "./model.ts";
+} from "./model";
 
 const boardId = "board1";
 
@@ -31,7 +30,7 @@ describe("validateColumnInput", () => {
       { boardId, name: "  Responsável  ", type: "text", order: 1 },
       [],
     );
-    assert.deepEqual(result, {
+    expect(result).toEqual({
       ok: true,
       value: { boardId, name: "Responsável", type: "text", order: 1 },
     });
@@ -44,7 +43,7 @@ describe("validateColumnInput", () => {
         { boardId, name, type: "number", order: 0 },
         siblings,
       );
-      assert.equal(result.ok, false, `nome deveria falhar: "${name}"`);
+      expect(result.ok, `nome deveria falhar: "${name}"`).toBe(false);
     }
   });
 
@@ -53,36 +52,30 @@ describe("validateColumnInput", () => {
       { boardId: "board2", name: "Custo", type: "number", order: 0 },
       [column({ name: "Custo" })],
     );
-    assert.equal(result.ok, true);
+    expect(result.ok).toBe(true);
   });
 
   it("escolha exige opções válidas, sem vazias nem repetidas", () => {
     const base = { boardId, name: "Etapa", type: "choice" as const, order: 0 };
-    assert.equal(validateColumnInput(base, []).ok, false);
-    assert.equal(validateColumnInput({ ...base, options: [] }, []).ok, false);
-    assert.equal(
-      validateColumnInput({ ...base, options: ["A", " "] }, []).ok,
-      false,
-    );
-    assert.equal(
-      validateColumnInput({ ...base, options: ["A", "a"] }, []).ok,
-      false,
-    );
-    assert.equal(
+    expect(validateColumnInput(base, []).ok).toBe(false);
+    expect(validateColumnInput({ ...base, options: [] }, []).ok).toBe(false);
+    expect(
+      validateColumnInput({ ...base, options: ["A", " "] }, []).ok).toBe(false);
+    expect(
+      validateColumnInput({ ...base, options: ["A", "a"] }, []).ok).toBe(false);
+    expect(
       validateColumnInput(
         {
           ...base,
           options: Array.from({ length: 31 }, (_, i) => `Opção ${i}`),
         },
         [],
-      ).ok,
-      false,
-    );
+      ).ok).toBe(false);
     const ok = validateColumnInput(
       { ...base, options: [" Alta ", "Baixa"] },
       [],
     );
-    assert.deepEqual(ok.ok && ok.value.options, ["Alta", "Baixa"]);
+    expect(ok.ok && ok.value.options).toEqual(["Alta", "Baixa"]);
   });
 
   it("outros tipos não aceitam opções", () => {
@@ -90,27 +83,23 @@ describe("validateColumnInput", () => {
       { boardId, name: "Custo", type: "number", order: 0, options: ["A"] },
       [],
     );
-    assert.equal(result.ok, false);
+    expect(result.ok).toBe(false);
   });
 });
 
 describe("validateColumnUpdate", () => {
   it("tipo é imutável", () => {
     const result = validateColumnUpdate(column({}), { type: "number" }, []);
-    assert.equal(result.ok, false);
+    expect(result.ok).toBe(false);
   });
 
   it("renomear mantendo o próprio nome passa; colidir com irmã falha", () => {
     const existing = column({ name: "Custo" });
     const siblings = [existing, column({ id: "col2", name: "Prazo extra" })];
-    assert.equal(
-      validateColumnUpdate(existing, { name: "custo" }, siblings).ok,
-      true,
-    );
-    assert.equal(
-      validateColumnUpdate(existing, { name: "prazo extra" }, siblings).ok,
-      false,
-    );
+    expect(
+      validateColumnUpdate(existing, { name: "custo" }, siblings).ok).toBe(true);
+    expect(
+      validateColumnUpdate(existing, { name: "prazo extra" }, siblings).ok).toBe(false);
   });
 
   it("não remove opção em uso", () => {
@@ -125,24 +114,24 @@ describe("validateColumnUpdate", () => {
       [existing],
       ["Fechada"],
     );
-    assert.equal(blocked.ok, false);
+    expect(blocked.ok).toBe(false);
     const allowed = validateColumnUpdate(
       existing,
       { options: ["Aberta", "Fechada", "Pausada"] },
       [existing],
       ["Fechada"],
     );
-    assert.equal(allowed.ok, true);
+    expect(allowed.ok).toBe(true);
   });
 });
 
 describe("validateValue", () => {
   it("null e texto vazio limpam a célula", () => {
-    assert.deepEqual(validateValue(column({}), null), {
+    expect(validateValue(column({}), null)).toEqual({
       ok: true,
       value: null,
     });
-    assert.deepEqual(validateValue(column({}), { kind: "text", value: "  " }), {
+    expect(validateValue(column({}), { kind: "text", value: "  " })).toEqual({
       ok: true,
       value: null,
     });
@@ -153,7 +142,7 @@ describe("validateValue", () => {
       kind: "text",
       value: "oi",
     });
-    assert.equal(result.ok, false);
+    expect(result.ok).toBe(false);
   });
 
   it("texto acima de 500 caracteres falha", () => {
@@ -161,72 +150,58 @@ describe("validateValue", () => {
       kind: "text",
       value: "x".repeat(501),
     });
-    assert.equal(result.ok, false);
+    expect(result.ok).toBe(false);
   });
 
   it("número precisa ser finito", () => {
     const col = column({ type: "number" });
-    assert.equal(validateValue(col, { kind: "number", value: NaN }).ok, false);
-    assert.equal(
-      validateValue(col, { kind: "number", value: Infinity }).ok,
-      false,
-    );
-    assert.equal(validateValue(col, { kind: "number", value: -2.5 }).ok, true);
+    expect(validateValue(col, { kind: "number", value: NaN }).ok).toBe(false);
+    expect(
+      validateValue(col, { kind: "number", value: Infinity }).ok).toBe(false);
+    expect(validateValue(col, { kind: "number", value: -2.5 }).ok).toBe(true);
   });
 
   it("data precisa existir de verdade", () => {
     const col = column({ type: "date" });
-    assert.equal(isValidDateString("2027-02-30"), false);
-    assert.equal(isValidDateString("2028-02-29"), true);
-    assert.equal(isValidDateString("30/12/2026"), false);
-    assert.equal(
-      validateValue(col, { kind: "date", value: "2027-02-30" }).ok,
-      false,
-    );
-    assert.equal(
-      validateValue(col, { kind: "date", value: "2026-12-30" }).ok,
-      true,
-    );
+    expect(isValidDateString("2027-02-30")).toBe(false);
+    expect(isValidDateString("2028-02-29")).toBe(true);
+    expect(isValidDateString("30/12/2026")).toBe(false);
+    expect(
+      validateValue(col, { kind: "date", value: "2027-02-30" }).ok).toBe(false);
+    expect(
+      validateValue(col, { kind: "date", value: "2026-12-30" }).ok).toBe(true);
   });
 
   it("escolha precisa estar nas opções", () => {
     const col = column({ type: "choice", options: ["Alta", "Baixa"] });
-    assert.equal(
-      validateValue(col, { kind: "choice", value: "Alta" }).ok,
-      true,
-    );
-    assert.equal(
-      validateValue(col, { kind: "choice", value: "Média" }).ok,
-      false,
-    );
+    expect(
+      validateValue(col, { kind: "choice", value: "Alta" }).ok).toBe(true);
+    expect(
+      validateValue(col, { kind: "choice", value: "Média" }).ok).toBe(false);
   });
 });
 
 describe("parseCellInput e formatCellValue", () => {
   it("número aceita formato brasileiro e ponto decimal", () => {
     const col = column({ type: "number" });
-    assert.deepEqual(parseCellInput(col, "1.234,56"), {
+    expect(parseCellInput(col, "1.234,56")).toEqual({
       ok: true,
       value: { kind: "number", value: 1234.56 },
     });
-    assert.deepEqual(parseCellInput(col, "1234.56"), {
+    expect(parseCellInput(col, "1234.56")).toEqual({
       ok: true,
       value: { kind: "number", value: 1234.56 },
     });
-    assert.equal(parseCellInput(col, "abc").ok, false);
-    assert.deepEqual(parseCellInput(col, "  "), { ok: true, value: null });
+    expect(parseCellInput(col, "abc").ok).toBe(false);
+    expect(parseCellInput(col, "  ")).toEqual({ ok: true, value: null });
   });
 
   it("formata número e data em pt-BR sem fuso", () => {
-    assert.equal(
-      formatCellValue({ kind: "number", value: 1234.56 }),
-      "1.234,56",
-    );
-    assert.equal(
-      formatCellValue({ kind: "date", value: "2026-12-30" }),
-      "30/12/2026",
-    );
-    assert.equal(formatCellValue(null), "");
+    expect(
+      formatCellValue({ kind: "number", value: 1234.56 })).toBe("1.234,56");
+    expect(
+      formatCellValue({ kind: "date", value: "2026-12-30" })).toBe("30/12/2026");
+    expect(formatCellValue(null)).toBe("");
   });
 });
 
@@ -246,7 +221,7 @@ describe("campos gravados", () => {
     ] as const;
     cases.forEach((col, index) => {
       const value = values[index]!;
-      assert.deepEqual(fromValueFields(col, toValueFields(value)), {
+      expect(fromValueFields(col, toValueFields(value))).toEqual({
         ok: true,
         value,
       });
@@ -255,11 +230,9 @@ describe("campos gravados", () => {
 
   it("nenhum campo é célula vazia; dois campos é erro", () => {
     const col = column({ type: "text" });
-    assert.deepEqual(fromValueFields(col, {}), { ok: true, value: null });
-    assert.equal(
-      fromValueFields(col, { textValue: "oi", numberValue: 1 }).ok,
-      false,
-    );
-    assert.equal(fromValueFields(col, { numberValue: 1 }).ok, false);
+    expect(fromValueFields(col, {})).toEqual({ ok: true, value: null });
+    expect(
+      fromValueFields(col, { textValue: "oi", numberValue: 1 }).ok).toBe(false);
+    expect(fromValueFields(col, { numberValue: 1 }).ok).toBe(false);
   });
 });

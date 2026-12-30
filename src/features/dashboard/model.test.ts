@@ -1,11 +1,10 @@
-import assert from "node:assert/strict";
-import { test } from "node:test";
+import { expect, test } from "vitest";
 import {
   dashboardIndicators,
   weekStart,
   type DashboardBoard,
   type DashboardTask,
-} from "./model.ts";
+} from "./model";
 
 const boards: DashboardBoard[] = [
   { _id: "b2", name: "Estudos", color: "#784bd1", order: 2 },
@@ -23,35 +22,35 @@ const tasks: DashboardTask[] = [
 ];
 
 test("weekStart volta para segunda-feira", () => {
-  assert.equal(weekStart("2026-12-30"), "2026-12-28"); // quarta
-  assert.equal(weekStart("2026-12-28"), "2026-12-28"); // segunda
-  assert.equal(weekStart("2027-01-03"), "2026-12-28"); // domingo
+  expect(weekStart("2026-12-30")).toBe("2026-12-28"); // quarta
+  expect(weekStart("2026-12-28")).toBe("2026-12-28"); // segunda
+  expect(weekStart("2027-01-03")).toBe("2026-12-28"); // domingo
 });
 
 test("indicadores contam hoje, atrasadas e concluídas na semana", () => {
   const result = dashboardIndicators(boards, tasks, "2026-12-30");
-  assert.equal(result.today, 1);
-  assert.equal(result.overdue, 1); // feita e arquivada não contam
-  assert.equal(result.completedThisWeek, 1);
-  assert.equal(result.open, 3);
-  assert.deepEqual(result.status, { todo: 2, doing: 1, done: 2, archived: 1 });
+  expect(result.today).toBe(1);
+  expect(result.overdue).toBe(1); // feita e arquivada não contam
+  expect(result.completedThisWeek).toBe(1);
+  expect(result.open).toBe(3);
+  expect(result.status).toEqual({ todo: 2, doing: 1, done: 2, archived: 1 });
 });
 
 test("por quadro respeita ordem e bateria soma 1", () => {
   const result = dashboardIndicators(boards, tasks, "2026-12-30");
-  assert.deepEqual(result.byBoard.map((b) => b.name), ["Trabalho", "Estudos"]);
+  expect(result.byBoard.map((b) => b.name)).toEqual(["Trabalho", "Estudos"]);
   const work = result.byBoard[0]!;
-  assert.equal(work.open, 2);
-  assert.equal(work.overdue, 1);
+  expect(work.open).toBe(2);
+  expect(work.overdue).toBe(1);
   const sum = work.battery.todo + work.battery.doing + work.battery.done;
-  assert.ok(Math.abs(sum - 1) < 1e-9);
+  expect(Math.abs(sum - 1) < 1e-9).toBeTruthy();
 });
 
 test("vazio mostra zero sem quebrar", () => {
   const result = dashboardIndicators([], [], "2026-12-30");
-  assert.equal(result.today, 0);
-  assert.equal(result.overdue, 0);
-  assert.equal(result.completedThisWeek, 0);
-  assert.deepEqual(result.battery, { todo: 0, doing: 0, done: 0 });
-  assert.deepEqual(result.byBoard, []);
+  expect(result.today).toBe(0);
+  expect(result.overdue).toBe(0);
+  expect(result.completedThisWeek).toBe(0);
+  expect(result.battery).toEqual({ todo: 0, doing: 0, done: 0 });
+  expect(result.byBoard).toEqual([]);
 });

@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import {
   countByStatus,
   groupByBoard,
@@ -11,7 +10,7 @@ import {
   toggleDone,
   withStatus,
   type TaskLike,
-} from "./model.ts";
+} from "./model";
 
 const TODAY = "2026-12-30";
 const task = (partial: Partial<TaskLike>): TaskLike => ({
@@ -25,15 +24,15 @@ const task = (partial: Partial<TaskLike>): TaskLike => ({
 
 describe("hoje e atrasadas", () => {
   it("atrasada é aberta com prazo anterior a hoje", () => {
-    assert.equal(isOverdue(task({ dueDate: "2026-12-29" }), TODAY), true);
-    assert.equal(isOverdue(task({ dueDate: "2026-12-29", status: "Feito" }), TODAY), false);
-    assert.equal(isOverdue(task({ dueDate: "2026-12-29", status: "Arquivo" }), TODAY), false);
-    assert.equal(isOverdue(task({}), TODAY), false);
+    expect(isOverdue(task({ dueDate: "2026-12-29" }), TODAY)).toBe(true);
+    expect(isOverdue(task({ dueDate: "2026-12-29", status: "Feito" }), TODAY)).toBe(false);
+    expect(isOverdue(task({ dueDate: "2026-12-29", status: "Arquivo" }), TODAY)).toBe(false);
+    expect(isOverdue(task({}), TODAY)).toBe(false);
   });
 
   it("de hoje é aberta com prazo igual a hoje", () => {
-    assert.equal(isDueToday(task({ dueDate: TODAY, status: "Fazendo" }), TODAY), true);
-    assert.equal(isDueToday(task({ dueDate: TODAY, status: "Feito" }), TODAY), false);
+    expect(isDueToday(task({ dueDate: TODAY, status: "Fazendo" }), TODAY)).toBe(true);
+    expect(isDueToday(task({ dueDate: TODAY, status: "Feito" }), TODAY)).toBe(false);
   });
 
   it("seleciona atrasadas primeiro, ordenadas por data, hora e ordem", () => {
@@ -46,10 +45,8 @@ describe("hoje e atrasadas", () => {
       task({ id: "feita-hoje", dueDate: TODAY, status: "Feito" }),
       task({ id: "sem-prazo" }),
     ];
-    assert.deepEqual(
-      selectTodayTasks(tasks, TODAY).map((t) => t.id),
-      ["atrasada-velha", "atrasada-nova", "hoje-cedo", "hoje-tarde"],
-    );
+    expect(
+      selectTodayTasks(tasks, TODAY).map((t) => t.id)).toEqual(["atrasada-velha", "atrasada-nova", "hoje-cedo", "hoje-tarde"]);
   });
 
   it("agrupa por quadro preservando a ordem recebida", () => {
@@ -58,8 +55,8 @@ describe("hoje e atrasadas", () => {
       task({ id: "b", boardId: "casa" }),
       task({ id: "c", boardId: "trabalho" }),
     ]);
-    assert.deepEqual(groups.get("trabalho")?.map((t) => t.id), ["a", "c"]);
-    assert.deepEqual(groups.get("casa")?.map((t) => t.id), ["b"]);
+    expect(groups.get("trabalho")?.map((t) => t.id)).toEqual(["a", "c"]);
+    expect(groups.get("casa")?.map((t) => t.id)).toEqual(["b"]);
   });
 });
 
@@ -74,33 +71,33 @@ describe("status", () => {
       ],
       TODAY,
     );
-    assert.deepEqual(counts, { todo: 1, doing: 1, done: 1, archived: 1, overdue: 1, total: 4 });
+    expect(counts).toEqual({ todo: 1, doing: 1, done: 1, archived: 1, overdue: 1, total: 4 });
   });
 
   it("bateria ignora Arquivo e não quebra vazia", () => {
-    assert.deepEqual(statusBattery([]), { todo: 0, doing: 0, done: 0 });
+    expect(statusBattery([])).toEqual({ todo: 0, doing: 0, done: 0 });
     const b = statusBattery([
       task({ status: "A fazer" }),
       task({ status: "Feito" }),
       task({ status: "Arquivo" }),
     ]);
-    assert.equal(b.todo, 0.5);
-    assert.equal(b.done, 0.5);
+    expect(b.todo).toBe(0.5);
+    expect(b.done).toBe(0.5);
   });
 
   it("concluir preenche completedAt e reabrir limpa", () => {
     const done = toggleDone(task({}), 1000);
-    assert.equal(done.status, "Feito");
-    assert.equal(done.completedAt, 1000);
+    expect(done.status).toBe("Feito");
+    expect(done.completedAt).toBe(1000);
     const reopened = toggleDone(done, 2000);
-    assert.equal(reopened.status, "A fazer");
-    assert.equal(reopened.completedAt, undefined);
-    assert.equal(withStatus(done, "Feito", 3000).completedAt, 1000);
+    expect(reopened.status).toBe("A fazer");
+    expect(reopened.completedAt).toBe(undefined);
+    expect(withStatus(done, "Feito", 3000).completedAt).toBe(1000);
   });
 
   it("busca ignora caixa e espaços", () => {
     const tasks = [task({ name: "Exportar Base" }), task({ name: "Treino" })];
-    assert.equal(searchTasks(tasks, "  base ").length, 1);
-    assert.equal(searchTasks(tasks, "").length, 2);
+    expect(searchTasks(tasks, "  base ").length).toBe(1);
+    expect(searchTasks(tasks, "").length).toBe(2);
   });
 });
