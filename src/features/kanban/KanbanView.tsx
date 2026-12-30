@@ -28,6 +28,7 @@ export function KanbanView({ tasks, onMove, onOpen, onAdd }: KanbanViewProps) {
   const columns = useMemo(() => groupByStatus(tasks), [tasks]);
   const [dragId, setDragId] = useState<string | null>(null);
   const [overStatus, setOverStatus] = useState<KanbanStatus | null>(null);
+  const [announcement, setAnnouncement] = useState("");
 
   function drop(event: DragEvent, status: KanbanStatus, index?: number) {
     event.preventDefault();
@@ -41,6 +42,7 @@ export function KanbanView({ tasks, onMove, onOpen, onAdd }: KanbanViewProps) {
 
   return (
     <div className="kanban" role="region" aria-label="Kanban">
+      <p className="kanban-sr" role="status">{announcement}</p>
       {KANBAN_STATUSES.map((status) => {
         const cards = columns[status];
         return (
@@ -58,7 +60,7 @@ export function KanbanView({ tasks, onMove, onOpen, onAdd }: KanbanViewProps) {
           >
             <header className="kanban-col-head">
               <span className="kanban-dot" aria-hidden="true" />
-              <h3>{status}</h3>
+              <h2>{status}</h2>
               <span className="kanban-count" aria-hidden="true">
                 {cards.length}
               </span>
@@ -96,7 +98,7 @@ export function KanbanView({ tasks, onMove, onOpen, onAdd }: KanbanViewProps) {
                       type="button"
                       className="kanban-card-open"
                       onClick={() => onOpen?.(task)}
-                      aria-label={`Abrir detalhes de ${task.name}`}
+                      aria-label={`Abrir detalhes de ${task.name}${due ? `, prazo ${due}` : ""}${task.priority ? `, prioridade ${task.priority}` : ""}`}
                     >
                       <span className="kanban-card-name">{task.name}</span>
                       {(due || task.priority) && (
@@ -115,13 +117,11 @@ export function KanbanView({ tasks, onMove, onOpen, onAdd }: KanbanViewProps) {
                       <select
                         value={status}
                         aria-label={`Mover ${task.name} para outra coluna`}
-                        onChange={(e) =>
-                          onMove(
-                            task.id,
-                            e.target.value as KanbanStatus,
-                            columns[e.target.value as KanbanStatus].length,
-                          )
-                        }
+                        onChange={(e) => {
+                          const next = e.target.value as KanbanStatus;
+                          setAnnouncement(`${task.name} movida para ${next}.`);
+                          onMove(task.id, next, columns[next].length);
+                        }}
                       >
                         {KANBAN_STATUSES.map((s) => (
                           <option key={s} value={s}>
@@ -141,6 +141,7 @@ export function KanbanView({ tasks, onMove, onOpen, onAdd }: KanbanViewProps) {
                 type="button"
                 className="kanban-add"
                 onClick={() => onAdd(status)}
+                aria-label={`Adicionar cartão em ${status}`}
               >
                 + Cartão
               </button>

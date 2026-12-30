@@ -65,7 +65,8 @@ export function TodayView<T extends TaskLike>({
         const color = board?.color ?? "#676879";
         return (
           <div key={boardId} className="today-group">
-            <div className="today-group-head" style={{ color }}>
+            <div className="today-group-head">
+              <span className="today-group-dot" style={{ background: color }} aria-hidden="true" />
               <h2>{board?.name ?? "Sem quadro"}</h2>
               <span className="today-count">
                 {items.length} {items.length === 1 ? "item" : "itens"}
@@ -93,7 +94,7 @@ export function TodayView<T extends TaskLike>({
                       type="button"
                       className="today-check"
                       aria-pressed={task.status === "Feito"}
-                      aria-label={`Marcar “${task.name}” como concluída`}
+                      aria-label={task.status === "Feito" ? `Reabrir “${task.name}”` : `Marcar “${task.name}” como concluída`}
                       onClick={() => onToggleDone(task)}
                     >
                       <span aria-hidden="true">{task.status === "Feito" ? "✓" : ""}</span>
@@ -104,7 +105,7 @@ export function TodayView<T extends TaskLike>({
                       aria-label={`Abrir detalhes de ${task.name}`}
                       onClick={() => onOpen(task)}
                     >
-                      <span className="today-name">{task.name}</span>
+                      <span className="today-name" title={task.name}>{task.name}</span>
                       <span className={overdue ? "today-due today-due--overdue" : "today-due"}>
                         {overdue ? "Atrasada · " : ""}
                         {dueLabel(task, today)}

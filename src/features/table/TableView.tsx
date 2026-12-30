@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import {
   TASK_STATUSES,
   statusBattery,
@@ -77,6 +77,11 @@ export function TableView({
   const [columnName, setColumnName] = useState("");
   const [columnType, setColumnType] = useState<CustomColumnType>("text");
   const [columnOptions, setColumnOptions] = useState("");
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const errorId = useId();
+  const newColumnId = useId();
+  const cellRefs = useRef(new Map<string, HTMLButtonElement>());
+  const addColumnRef = useRef<HTMLButtonElement>(null);
 
   const orderedColumns = useMemo(
     () => [...columns].sort((a, b) => a.order - b.order),
@@ -104,6 +109,17 @@ export function TableView({
     onCellChange?.(task, column, result.value);
     setEditing(null);
     setError(null);
+    requestAnimationFrame(() =>
+      cellRefs.current.get(`${task.id}:${column.id}`)?.focus(),
+    );
+  }
+
+  function cancelEdit(task: TaskLike, column: CustomColumn) {
+    setEditing(null);
+    setError(null);
+    requestAnimationFrame(() =>
+      cellRefs.current.get(`${task.id}:${column.id}`)?.focus(),
+    );
   }
 
   function submitColumn() {
@@ -128,6 +144,7 @@ export function TableView({
     }
     onAddColumn?.(result.value);
     setAddingColumn(false);
+    requestAnimationFrame(() => addColumnRef.current?.focus());
     setColumnName("");
     setColumnOptions("");
     setError(null);
@@ -136,7 +153,8 @@ export function TableView({
   return (
     <section className="table-view" aria-label={`Tabela do quadro ${board.name}`}>
       <header className="table-view__group">
-        <h2 style={{ color: board.color }}>{board.name}</h2>
+        <span className="table-view__dot" style={{ background: board.color }} aria-hidden="true" />
+        <h2>{board.name}</h2>
         <span className="table-view__count">{tasks.length} itens</span>
         <span
           className="table-view__battery"
@@ -150,13 +168,20 @@ export function TableView({
       </header>
 
       {error ? (
-        <p className="table-view__error" role="alert">
+        <p id={errorId} className="table-view__error" role="alert">
           {error}
         </p>
       ) : null}
 
       <div className="table-view__scroll">
         <table className="table-view__table">
+          <caption className="table-view__sr">
+            Tarefas do quadro {board.name}: nome, status, prazo, prioridade
+            {orderedColumns.length > 0
+              ? ` e colunas ${orderedColumns.map((c) => c.name).join(", ")}`
+              : ""}
+            .
+          </caption>
           <thead>
             <tr>
               <th scope="col" className="is-sticky">Nome</th>
@@ -168,13 +193,28 @@ export function TableView({
                   <span className="table-view__column-head">
                     {column.name}
                     {onDeleteColumn ? (
-                      <button
-                        type="button"
-                        aria-label={`Excluir coluna ${column.name}`}
-                        onClick={() => onDeleteColumn(column)}
-                      >
-                        ×
-                      </button>
+                      confirmDeleteId === column.id ? (
+                        <button
+                          type="button"
+                          className="table-view__confirm-delete"
+                          aria-label={`Confirmar exclusão da coluna ${column.name} e dos valores dela`}
+                          onClick={() => {
+                            setConfirmDeleteId(null);
+                            onDeleteColumn(column);
+                          }}
+                          onBlur={() => setConfirmDeleteId(null)}
+                        >
+                          Excluir?
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          aria-label={`Excluir coluna ${column.name}`}
+                          onClick={() => setConfirmDeleteId(column.id)}
+                        >
+                          <span aria-hidden="true">×</span>
+                        </button>
+                      )
                     ) : null}
                   </span>
                 </th>
@@ -182,11 +222,14 @@ export function TableView({
               {onAddColumn ? (
                 <th scope="col" className="is-add">
                   <button
+                    ref={addColumnRef}
                     type="button"
                     aria-label="Adicionar coluna"
+                    aria-expanded={addingColumn}
+                    aria-controls={newColumnId}
                     onClick={() => setAddingColumn((open) => !open)}
                   >
-                    +
+                    <span aria-hidden="true">+</span>
                   </button>
                 </th>
               ) : null}
@@ -195,14 +238,20 @@ export function TableView({
           <tbody>
             {tasks.map((task) => (
               <tr key={task.id}>
-                <td
+                <th
+                  scope="row"
                   className="is-sticky table-view__name"
                   style={{ boxShadow: `inset 6px 0 0 ${board.color}` }}
                 >
-                  <button type="button" onClick={() => onOpenTask?.(task)}>
+                  <button
+                    type="button"
+                    title={task.name}
+                    aria-label={`Abrir detalhes de ${task.name}`}
+                    onClick={() => onOpenTask?.(task)}
+                  >
                     {task.name}
                   </button>
-                </td>
+                </th>
                 <td className="is-full">
                   <select
                     aria-label={`Status de ${task.name}`}
@@ -242,9 +291,14 @@ export function TableView({
                           <select
                             autoFocus
                             aria-label={`${column.name} de ${task.name}`}
+                            aria-invalid={error ? true : undefined}
+                            aria-describedby={error ? errorId : undefined}
                             value={draft}
                             onChange={(event) => setDraft(event.target.value)}
                             onBlur={() => commitEdit(task, column)}
+                            onKeyDown={(event) => {
+                              if (event.key === "Escape") cancelEdit(task, column);
+                            }}
                           >
                             <option value="">—</option>
                             {(column.options ?? []).map((option) => (
@@ -257,6 +311,8 @@ export function TableView({
                           <input
                             autoFocus
                             aria-label={`${column.name} de ${task.name}`}
+                            aria-invalid={error ? true : undefined}
+                            aria-describedby={error ? errorId : undefined}
                             type={
                               column.type === "date"
                                 ? "date"
@@ -272,16 +328,20 @@ export function TableView({
                             onBlur={() => commitEdit(task, column)}
                             onKeyDown={(event) => {
                               if (event.key === "Enter") commitEdit(task, column);
-                              if (event.key === "Escape") setEditing(null);
+                              if (event.key === "Escape") cancelEdit(task, column);
                             }}
                           />
                         )
                       ) : (
                         <button
+                          ref={(el) => {
+                            if (el) cellRefs.current.set(key, el);
+                            else cellRefs.current.delete(key);
+                          }}
                           type="button"
                           className="table-view__cell"
                           disabled={!onCellChange}
-                          aria-label={`Editar ${column.name} de ${task.name}`}
+                          aria-label={`Editar ${column.name} de ${task.name}, valor atual: ${formatCellValue(value) || "vazio"}`}
                           onClick={() => startEdit(task, column)}
                         >
                           {formatCellValue(value) || "—"}
@@ -306,6 +366,7 @@ export function TableView({
 
       {addingColumn ? (
         <form
+          id={newColumnId}
           className="table-view__new-column"
           onSubmit={(event) => {
             event.preventDefault();
@@ -316,6 +377,8 @@ export function TableView({
             Nome da coluna
             <input
               autoFocus
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? errorId : undefined}
               value={columnName}
               maxLength={40}
               onChange={(event) => setColumnName(event.target.value)}
@@ -346,7 +409,14 @@ export function TableView({
             </label>
           ) : null}
           <button type="submit">Criar coluna</button>
-          <button type="button" onClick={() => setAddingColumn(false)}>
+          <button
+            type="button"
+            onClick={() => {
+              setAddingColumn(false);
+              setError(null);
+              requestAnimationFrame(() => addColumnRef.current?.focus());
+            }}
+          >
             Cancelar
           </button>
         </form>

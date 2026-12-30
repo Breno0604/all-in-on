@@ -37,7 +37,7 @@
   padding: 0 var(--space-1);
 }
 
-.kanban-col-head h3 {
+.kanban-col-head h2 {
   margin: 0;
   font-size: var(--font-size-13);
   font-weight: var(--font-weight-bold);
@@ -144,17 +144,17 @@
 
 .kanban-prio--alta {
   background: var(--color-danger-soft);
-  color: var(--color-danger);
+  color: var(--color-danger-text);
 }
 
 .kanban-prio--media {
   background: var(--color-warning-soft);
-  color: #9a5b00;
+  color: var(--color-warning-text);
 }
 
 .kanban-prio--baixa {
   background: var(--color-success-soft);
-  color: #007a45;
+  color: var(--color-success-text);
 }
 
 .kanban-move {
@@ -223,3 +223,5 @@
     transition: none;
   }
 }
+
+.kanban-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "../../shared/ui/Button";
 import "./BoardsPanel.css";
 
@@ -58,10 +58,25 @@ export function BoardsPanel({
   const [color, setColor] = useState<BoardColor>(BOARD_COLORS[0].value);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const nameId = useId();
+  const errorId = useId();
+  const panelRef = useRef<HTMLElement>(null);
+  const restoreFocusRef = useRef<HTMLElement | null>(null);
+  const cancelDeleteRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (mode.kind === "delete") cancelDeleteRef.current?.focus();
+  }, [mode]);
+
+  function rememberTrigger() {
+    restoreFocusRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  }
 
   const sorted = [...boards].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 
   function openCreate() {
+    rememberTrigger();
     setName("");
     setColor(BOARD_COLORS[boards.length % BOARD_COLORS.length].value);
     setError("");
@@ -69,6 +84,7 @@ export function BoardsPanel({
   }
 
   function openEdit(board: Board) {
+    rememberTrigger();
     setName(board.name);
     setColor(asBoardColor(board.color));
     setError("");
@@ -78,6 +94,11 @@ export function BoardsPanel({
   function close() {
     setMode({ kind: "idle" });
     setError("");
+    // O gatilho pode ter sumido (quadro excluído): cai no botão de novo quadro.
+    requestAnimationFrame(() => {
+      if (restoreFocusRef.current?.isConnected) restoreFocusRef.current.focus();
+      else panelRef.current?.querySelector<HTMLElement>("[data-boards-create]")?.focus();
+    });
   }
 
   async function submit(event: React.FormEvent) {
@@ -118,17 +139,18 @@ export function BoardsPanel({
 
   const form = (submitLabel: string) => (
     <form className="boards-form" onSubmit={submit}>
-      <label className="boards-form__label" htmlFor="board-name">
+      <label className="boards-form__label" htmlFor={nameId}>
         Nome do quadro
       </label>
       <input
-        id="board-name"
+        id={nameId}
         className="boards-form__input"
         value={name}
         onChange={(e) => setName(e.target.value)}
         maxLength={60}
         autoFocus
         aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
       />
       <fieldset className="boards-form__colors">
         <legend className="boards-form__label">Cor</legend>
@@ -153,7 +175,7 @@ export function BoardsPanel({
         </div>
       </fieldset>
       {error ? (
-        <p className="boards-form__error" role="alert">
+        <p id={errorId} className="boards-form__error" role="alert">
           {error}
         </p>
       ) : null}
@@ -169,11 +191,11 @@ export function BoardsPanel({
   );
 
   return (
-    <section className="boards-panel" aria-label="Quadros">
+    <section ref={panelRef} className="boards-panel" aria-label="Quadros">
       <header className="boards-panel__header">
         <h2 className="boards-panel__title">Quadros</h2>
         {mode.kind !== "create" ? (
-          <Button size="small" onClick={openCreate} disabled={disabled}>
+          <Button size="small" data-boards-create onClick={openCreate} disabled={disabled}>
             + Novo quadro
           </Button>
         ) : null}
@@ -192,7 +214,7 @@ export function BoardsPanel({
               {mode.kind === "edit" && mode.boardId === board.id ? (
                 form("Salvar")
               ) : mode.kind === "delete" && mode.boardId === board.id ? (
-                <div className="boards-confirm" role="alertdialog" aria-label={`Excluir ${board.name}`}>
+                <div className="boards-confirm" role="group" aria-label={`Confirmar exclusão de ${board.name}`}>
                   <p>
                     Excluir <strong>{board.name}</strong>
                     {board.taskCount
@@ -213,7 +235,7 @@ export function BoardsPanel({
                     >
                       Excluir
                     </Button>
-                    <Button variant="ghost" onClick={close} disabled={busy}>
+                    <Button ref={cancelDeleteRef} variant="ghost" onClick={close} disabled={busy}>
                       Cancelar
                     </Button>
                   </div>
@@ -226,7 +248,7 @@ export function BoardsPanel({
                     type="button"
                     className="boards-row__main"
                     onClick={() => onSelect?.(board.id)}
-                    aria-current={board.id === selectedBoardId || undefined}
+                    aria-current={board.id === selectedBoardId ? "true" : undefined}
                     disabled={disabled}
                   >
                     <span
@@ -236,7 +258,12 @@ export function BoardsPanel({
                     />
                     <span className="boards-row__name">{board.name}</span>
                     {board.taskCount !== undefined ? (
-                      <span className="boards-row__count">{board.taskCount}</span>
+                      <span className="boards-row__count">
+                        <span aria-hidden="true">{board.taskCount}</span>
+                        <span className="boards-sr">
+                          {board.taskCount} {board.taskCount === 1 ? "tarefa aberta" : "tarefas abertas"}
+                        </span>
+                      </span>
                     ) : null}
                   </button>
                   <button
@@ -246,19 +273,20 @@ export function BoardsPanel({
                     aria-label={`Editar quadro ${board.name}`}
                     disabled={disabled}
                   >
-                    ✎
+                    <span aria-hidden="true">✎</span>
                   </button>
                   <button
                     type="button"
                     className="boards-row__action boards-row__action--danger"
                     onClick={() => {
+                      rememberTrigger();
                       setError("");
                       setMode({ kind: "delete", boardId: board.id });
                     }}
                     aria-label={`Excluir quadro ${board.name}`}
                     disabled={disabled}
                   >
-                    🗑
+                    <span aria-hidden="true">🗑</span>
                   </button>
                 </div>
               )}

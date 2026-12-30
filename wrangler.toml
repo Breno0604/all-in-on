@@ -1,0 +1,11 @@
+# Cloudflare Pages — all-in-on
+# Este arquivo pode ir para o GitHub: não contém nenhum segredo.
+# AUTH_USERNAME, AUTH_PASSWORD_HASH e SESSION_SECRET ficam somente em
+# Settings > Variables and Secrets do projeto no Cloudflare (produção e
+# preview separados) ou, localmente, em .dev.vars (ignorado pelo Git).
+# VITE_CONVEX_URL é pública por natureza (endereço do Convex) e é definida
+# como variável de build no Cloudflare ou em .env.local no computador.
+
+name = "all-in-on"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-12-30"

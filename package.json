@@ -9,9 +9,13 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
-    "typecheck": "tsc -b --noEmit"
+    "typecheck": "tsc -b --noEmit",
+    "check:bundle": "node scripts/check-bundle.mjs",
+    "build:checked": "npm run build && npm run check:bundle"
   },
   "dependencies": {
+    "@fontsource/figtree": "^6.0.1",
+    "@fontsource/poppins": "^6.0.0",
     "convex": "^1.52.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

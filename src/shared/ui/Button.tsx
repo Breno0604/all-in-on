@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
 import "../styles/tokens.css";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
@@ -8,6 +8,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: ButtonSize;
   loading?: boolean;
+  ref?: Ref<HTMLButtonElement>;
   children: ReactNode;
 }
 
@@ -18,6 +19,7 @@ export function Button({
   disabled,
   type = "button",
   className,
+  ref,
   children,
   ...props
 }: ButtonProps) {
@@ -33,6 +35,7 @@ export function Button({
   return (
     <button
       {...props}
+      ref={ref}
       type={type}
       className={classes}
       disabled={disabled || loading}

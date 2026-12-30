@@ -189,7 +189,7 @@
   padding: var(--space-3);
   border-radius: var(--radius-md);
   background: var(--color-danger-soft);
-  color: var(--color-danger);
+  color: var(--color-danger-text);
   font-size: var(--font-size-13);
   line-height: var(--line-height-body);
 }
@@ -224,8 +224,7 @@
   gap: var(--space-3);
 }
 
-.task-inspector :focus-visible,
-.task-inspector-scrim:focus-visible {
+.task-inspector :focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }

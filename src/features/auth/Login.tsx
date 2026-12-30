@@ -120,7 +120,7 @@ export function Login({ onSuccess }: LoginProps) {
               <button
                 type="button"
                 className="login__toggle"
-                aria-pressed={showPassword}
+                aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
                 aria-controls={passwordId}
                 disabled={submitting}
                 onClick={() => setShowPassword((current) => !current)}

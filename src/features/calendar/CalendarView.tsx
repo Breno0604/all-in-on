@@ -46,6 +46,21 @@ export interface CalendarViewProps {
   className?: string;
 }
 
+/** Texto legível sobre a cor do quadro: escolhe preto ou branco pelo contraste. */
+function readableOn(hex: string): string {
+  const match = /^#([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!match) return "#1a1a1a";
+  const value = match[1] ?? "000000";
+  const channel = (i: number) => {
+    const c = parseInt(value.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  const luminance = 0.2126 * channel(0) + 0.7152 * channel(2) + 0.0722 * channel(4);
+  const onWhite = 1.05 / (luminance + 0.05);
+  const onBlack = (luminance + 0.05) / 0.05;
+  return onWhite >= onBlack ? "#ffffff" : "#1a1a1a";
+}
+
 const MODES: readonly { value: CalendarMode; label: string }[] = [
   { value: "dia", label: "Dia" },
   { value: "semana", label: "Semana" },
@@ -121,7 +136,7 @@ export function CalendarView({
         key={task.id}
         type="button"
         className={`calendar-event calendar-event--${variant}`}
-        style={{ "--calendar-event-color": taskColor(task) } as CSSProperties}
+        style={{ "--calendar-event-color": taskColor(task), color: readableOn(taskColor(task)) } as CSSProperties}
         onClick={(event) => {
           event.stopPropagation();
           onTaskSelect?.(task);
@@ -148,7 +163,9 @@ export function CalendarView({
     );
   };
 
-  const dayButton = (cell: DayCell, content?: React.ReactNode) => (
+  const dayButton = (cell: DayCell, content?: React.ReactNode) => {
+    const count = tasksByDate.get(cell.iso)?.length ?? 0;
+    return (
     <button
       type="button"
       className="calendar-day-number"
@@ -156,22 +173,23 @@ export function CalendarView({
         event.stopPropagation();
         openDay(cell.iso);
       }}
-      aria-label={`Abrir ${longDate(cell.iso)}`}
+      aria-label={`Abrir ${longDate(cell.iso)}, ${count} ${count === 1 ? "tarefa" : "tarefas"}`}
       aria-current={cell.isToday ? "date" : undefined}
     >
       {content ?? cell.day}
     </button>
-  );
+    );
+  };
 
   const renderMonth = () => {
     const weeks = monthGrid(cursorDate.getFullYear(), cursorDate.getMonth(), today);
     return (
-      <div className="calendar-month" role="grid" aria-label={title}>
+      <div className="calendar-month">
         <div className="calendar-weekdays" aria-hidden="true">
           {WEEKDAY_NAMES.map((name) => <span key={name}>{name}</span>)}
         </div>
         {weeks.map((week) => (
-          <div className="calendar-month__week" role="row" key={week[0]?.iso}>
+          <div className="calendar-month__week" key={week[0]?.iso}>
             {week.map((cell) => {
               const dayTasks = tasksByDate.get(cell.iso) ?? [];
               const visible = dayTasks.slice(0, 3);
@@ -179,8 +197,6 @@ export function CalendarView({
               return (
                 <div
                   key={cell.iso}
-                  role="gridcell"
-                  aria-label={`${longDate(cell.iso)}, ${dayTasks.length} ${dayTasks.length === 1 ? "tarefa" : "tarefas"}`}
                   className={[
                     "calendar-month__day",
                     cell.inMonth ? "" : "is-outside",
@@ -204,7 +220,7 @@ export function CalendarView({
                           event.stopPropagation();
                           openDay(cell.iso);
                         }}
-                        aria-label={`Ver mais ${hidden} tarefas em ${longDate(cell.iso)}`}
+                        aria-label={`Ver mais ${hidden} ${hidden === 1 ? "tarefa" : "tarefas"} em ${longDate(cell.iso)}`}
                       >
                         +{hidden}
                       </button>
@@ -224,7 +240,7 @@ export function CalendarView({
       {weekDays(cursor, today).map((cell, index) => {
         const dayTasks = tasksByDate.get(cell.iso) ?? [];
         return (
-          <section
+          <div
             key={cell.iso}
             className={[
               "calendar-week__day",
@@ -233,7 +249,6 @@ export function CalendarView({
               cell.iso === cursor ? "is-selected" : "",
             ].filter(Boolean).join(" ")}
             onClick={() => openDay(cell.iso)}
-            aria-label={`${longDate(cell.iso)}, ${dayTasks.length} ${dayTasks.length === 1 ? "tarefa" : "tarefas"}`}
           >
             <header className="calendar-week__head">
               <span>{WEEKDAY_NAMES[index]}</span>
@@ -245,7 +260,7 @@ export function CalendarView({
                 ? dayTasks.map((task) => renderTask(task, "week"))
                 : <span className="calendar-empty">Livre</span>}
             </div>
-          </section>
+          </div>
         );
       })}
     </div>
@@ -289,13 +304,13 @@ export function CalendarView({
           ))}
         </div>
         <nav className="calendar-nav" aria-label="Navegação do calendário">
-          <button type="button" onClick={() => move(-1)} aria-label="Anterior">
+          <button type="button" onClick={() => move(-1)} aria-label={mode === "mes" ? "Mês anterior" : mode === "semana" ? "Semana anterior" : "Dia anterior"}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
           </button>
           <button type="button" className="calendar-nav__today" onClick={() => change(today)}>
             Hoje
           </button>
-          <button type="button" onClick={() => move(1)} aria-label="Próximo">
+          <button type="button" onClick={() => move(1)} aria-label={mode === "mes" ? "Próximo mês" : mode === "semana" ? "Próxima semana" : "Próximo dia"}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
           </button>
         </nav>

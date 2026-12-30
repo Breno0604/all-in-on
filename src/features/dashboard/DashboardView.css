@@ -38,7 +38,7 @@
 }
 
 .is-overdue {
-  color: var(--color-danger);
+  color: var(--color-danger-text);
 }
 
 .dashboard-battery {
@@ -165,7 +165,7 @@
 }
 
 .dashboard-board__meta strong.is-overdue {
-  color: var(--color-danger);
+  color: var(--color-danger-text);
 }
 
 .dashboard-empty {
@@ -183,3 +183,5 @@
 .dashboard-export .ui-button {
   flex: 1 1 200px;
 }
+
+.dashboard-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

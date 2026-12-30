@@ -1,13 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { Button } from "./shared/ui/Button";
+import { ViewErrorBoundary } from "./shared/ui/ViewErrorBoundary";
 import { Login } from "./features/auth/Login";
 import { BoardsPanel, type BoardColor } from "./features/boards/BoardsPanel";
 import { TodayView } from "./features/tasks/TodayView";
-import { TaskInspector, type TaskInspectorPatch } from "./features/tasks/TaskInspector";
-import { TableView, type TableValues } from "./features/table/TableView";
-import { KanbanView } from "./features/kanban/KanbanView";
-import { CalendarView } from "./features/calendar/CalendarView";
-import { DashboardView } from "./features/dashboard/DashboardView";
+import type { TaskInspectorPatch, TaskInspectorProps } from "./features/tasks/TaskInspector";
+import type { TableValues } from "./features/table/TableView";
 import {
   searchTasks, toggleDone, withStatus,
   type TaskLike, type TaskStatus,
@@ -16,6 +14,29 @@ import type {
   CustomColumn, CustomColumnInput, CustomValue,
 } from "./features/table/types";
 import "./App.css";
+
+// Hoje é a primeira tela e fica no pacote inicial. As demais visões e o
+// inspetor só são baixados quando usados, junto com o CSS de cada feature.
+const loadTableView = () => import("./features/table/TableView");
+const loadKanbanView = () => import("./features/kanban/KanbanView");
+const loadCalendarView = () => import("./features/calendar/CalendarView");
+const loadDashboardView = () => import("./features/dashboard/DashboardView");
+const loadTaskInspector = () => import("./features/tasks/TaskInspector");
+
+const TableView = lazy(async () => ({ default: (await loadTableView()).TableView }));
+const KanbanView = lazy(async () => ({ default: (await loadKanbanView()).KanbanView }));
+const CalendarView = lazy(async () => ({ default: (await loadCalendarView()).CalendarView }));
+const DashboardView = lazy(async () => ({ default: (await loadDashboardView()).DashboardView }));
+const TaskInspector = lazy(async () => ({
+  default: (await loadTaskInspector()).TaskInspector,
+})) as unknown as ComponentType<TaskInspectorProps<Task>>;
+
+const VIEW_LOADERS: Partial<Record<View, () => Promise<unknown>>> = {
+  tabela: loadTableView,
+  kanban: loadKanbanView,
+  calendario: loadCalendarView,
+  painel: loadDashboardView,
+};
 
 type View = "hoje" | "tabela" | "kanban" | "calendario" | "painel";
 type Theme = "light" | "dark";
@@ -71,6 +92,10 @@ export default function App() {
   const [today] = useState(localToday);
   const [subtitle] = useState(() =>
     new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }));
+  const sidebarRef = useRef<HTMLElement>(null);
+  const menuBtnRef = useRef<HTMLButtonElement>(null);
+  const modalRef = useRef<HTMLDivElement>(null);
+  const wasSidebarOpen = useRef(false);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -91,6 +116,43 @@ export default function App() {
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, []);
+
+  // Gaveta do celular: foco entra nela ao abrir e volta ao botão de menu ao fechar.
+  useEffect(() => {
+    if (sidebarOpen) {
+      wasSidebarOpen.current = true;
+      sidebarRef.current
+        ?.querySelector<HTMLElement>(".sidenav button")
+        ?.focus();
+    } else if (wasSidebarOpen.current) {
+      wasSidebarOpen.current = false;
+      menuBtnRef.current?.focus();
+    }
+  }, [sidebarOpen]);
+
+  // Folha modal: fundo inert e foco devolvido a quem abriu.
+  useEffect(() => {
+    if (!sheet) return;
+    const trigger =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const inerted: HTMLElement[] = [];
+    let node: HTMLElement | null = modalRef.current;
+    while (node && node !== document.body) {
+      const parent: HTMLElement | null = node.parentElement;
+      if (!parent) break;
+      for (const sibling of parent.children) {
+        if (sibling !== node && sibling instanceof HTMLElement && !sibling.inert) {
+          sibling.inert = true;
+          inerted.push(sibling);
+        }
+      }
+      node = parent;
+    }
+    return () => {
+      for (const el of inerted) el.inert = false;
+      trigger?.focus();
+    };
+  }, [sheet]);
 
   const board = boards.find((b) => b.id === boardId) ?? boards[0];
   const visible = useMemo(() => searchTasks(tasks, query), [tasks, query]);
@@ -168,6 +230,9 @@ export default function App() {
       {VIEWS.map((v) => (
         <button key={v.id} className={view === v.id ? "on" : ""}
           aria-current={view === v.id ? "page" : undefined}
+          onMouseEnter={() => void VIEW_LOADERS[v.id]?.()}
+          onFocus={() => void VIEW_LOADERS[v.id]?.()}
+          onPointerDown={() => void VIEW_LOADERS[v.id]?.()}
           onClick={() => { setView(v.id); setSidebarOpen(false); }}>
           <Icon path={v.path} /><span>{v.label}</span>
         </button>
@@ -226,14 +291,14 @@ export default function App() {
     );
   }
 
-  if (auth === "checking") return <main className="gate">Carregando…</main>;
+  if (auth === "checking") return <main className="gate" role="status">Carregando…</main>;
   if (auth === "out") return <Login onSuccess={() => setAuth("in")} />;
 
   const title = VIEWS.find((v) => v.id === view)?.label ?? "Hoje";
 
   return (
     <div className="shell">
-      <aside className={`sidebar${sidebarOpen ? " open" : ""}`} aria-label="Painel esquerdo">
+      <aside ref={sidebarRef} id="painel-esquerdo" className={`sidebar${sidebarOpen ? " open" : ""}`} aria-label="Painel esquerdo">
         <div className="brand"><span className="logo">A</span>
           <span><b>All-in-on</b><small>Uso pessoal</small></span></div>
         {nav("sidenav")}
@@ -246,11 +311,11 @@ export default function App() {
         <div className="user"><span className="avatar">B</span>
           <span><b>Breno</b><small>Conectado neste aparelho</small></span></div>
       </aside>
-      {sidebarOpen ? <button className="scrim" aria-label="Fechar menu" onClick={() => setSidebarOpen(false)} /> : null}
+      {sidebarOpen ? <div className="scrim" aria-hidden="true" onClick={() => setSidebarOpen(false)} /> : null}
 
-      <div className="main-col">
+      <div className="main-col" inert={sidebarOpen || undefined}>
         <header className="topbar">
-          <button className="iconbtn menu-btn" aria-label="Abrir menu" aria-expanded={sidebarOpen}
+          <button ref={menuBtnRef} className="iconbtn menu-btn" aria-label="Abrir menu" aria-expanded={sidebarOpen} aria-controls="painel-esquerdo"
             onClick={() => setSidebarOpen(true)}><Icon path="M4 7h16M4 12h16M4 17h16" /></button>
           <div className="titlebox"><h1>{title}</h1><p className="sub">{subtitle}</p></div>
           <label className="search">
@@ -258,8 +323,13 @@ export default function App() {
             <span className="sr">Buscar tarefas</span>
             <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar" />
           </label>
+          {query ? (
+            <span className="sr" role="status">
+              {visible.length} {visible.length === 1 ? "tarefa encontrada" : "tarefas encontradas"}
+            </span>
+          ) : null}
           <button className="iconbtn" aria-pressed={theme === "dark"}
-            aria-label={theme === "dark" ? "Ativar modo claro" : "Ativar modo escuro"}
+            aria-label="Modo escuro"
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
             <Icon path="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" />
           </button>
@@ -268,22 +338,43 @@ export default function App() {
             +<span>Nova tarefa</span>
           </Button>
         </header>
-        <main className="content" key={view}>{renderView()}</main>
+        <main className="content" key={view}>
+          <ViewErrorBoundary key={view} label="esta visão">
+            <Suspense fallback={<p className="view-loading" role="status">Carregando visão…</p>}>
+              {renderView()}
+            </Suspense>
+          </ViewErrorBoundary>
+        </main>
       </div>
 
-      {nav("bottombar")}
+      <div inert={sidebarOpen || undefined}>{nav("bottombar")}</div>
 
-      <TaskInspector task={selected}
-        boardName={boards.find((b) => b.id === selected?.boardId)?.name}
-        boardColor={boards.find((b) => b.id === selected?.boardId)?.color}
-        onClose={() => setSelectedId(null)} onUpdate={inspectorUpdate}
-        onDelete={(t) => { setTasks(tasks.filter((x) => x.id !== t.id)); setSelectedId(null); }} />
+      {selected ? (
+        <ViewErrorBoundary key={selected.id} label="os detalhes da tarefa">
+          <Suspense fallback={null}>
+            <TaskInspector task={selected}
+            boardName={boards.find((b) => b.id === selected.boardId)?.name}
+            boardColor={boards.find((b) => b.id === selected.boardId)?.color}
+            onClose={() => setSelectedId(null)} onUpdate={inspectorUpdate}
+              onDelete={(t) => { setTasks(tasks.filter((x) => x.id !== t.id)); setSelectedId(null); }} />
+          </Suspense>
+        </ViewErrorBoundary>
+      ) : null}
 
       {sheet ? (
-        <div className="modal" role="dialog" aria-modal="true" aria-label="Nova tarefa">
-          <button className="scrim" aria-label="Fechar" onClick={() => setSheet(null)} />
+        <div ref={modalRef} className="modal" role="dialog" aria-modal="true" aria-labelledby="nova-tarefa-titulo"
+          onKeyDown={(e) => {
+            if (e.key !== "Tab" || !modalRef.current) return;
+            const focusable = [...modalRef.current.querySelectorAll<HTMLElement>(
+              'button:not([disabled]), input:not([disabled]), select:not([disabled])')];
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
+            else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
+          }}>
+          <div className="scrim" aria-hidden="true" onClick={() => setSheet(null)} />
           <form className="sheet" onSubmit={(e) => { e.preventDefault(); addTask(); }}>
-            <h2>Nova tarefa</h2>
+            <h2 id="nova-tarefa-titulo">Nova tarefa</h2>
             <label>Nome<input autoFocus value={draftName} maxLength={160}
               onChange={(e) => setDraftName(e.target.value)} /></label>
             <label>Quadro<select value={sheet.boardId}

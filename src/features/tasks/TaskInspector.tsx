@@ -69,8 +69,24 @@ function TaskInspectorPanel<T extends InspectorTask>({
     closeRef.current?.focus();
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    // aria-modal exige o fundo fora do teclado e do leitor de tela:
+    // marca inert em todos os irmãos dos ancestrais do painel.
+    const inerted: HTMLElement[] = [];
+    let node: HTMLElement | null = panelRef.current;
+    while (node && node !== document.body) {
+      const parent: HTMLElement | null = node.parentElement;
+      if (!parent) break;
+      for (const sibling of parent.children) {
+        if (sibling !== node && sibling instanceof HTMLElement && !sibling.inert) {
+          sibling.inert = true;
+          inerted.push(sibling);
+        }
+      }
+      node = parent;
+    }
     return () => {
       document.body.style.overflow = previousOverflow;
+      for (const el of inerted) el.inert = false;
       restoreFocusRef.current?.focus();
     };
   }, []);
@@ -108,12 +124,10 @@ function TaskInspectorPanel<T extends InspectorTask>({
 
   return (
     <div className="task-inspector-layer">
-      <button
-        type="button"
+      <div
         className="task-inspector-scrim"
-        aria-label="Fechar detalhes da tarefa"
-        disabled={busy}
-        onClick={onClose}
+        aria-hidden="true"
+        onClick={busy ? undefined : onClose}
       />
       <aside
         ref={panelRef}
@@ -237,6 +251,7 @@ function TaskInspectorPanel<T extends InspectorTask>({
               value={notes}
               maxLength={5000}
               rows={7}
+              aria-describedby={`${titleId}-notes-counter`}
               disabled={busy}
               placeholder="Escreva uma nota…"
               onChange={(event) => setNotes(event.target.value)}
@@ -247,7 +262,7 @@ function TaskInspectorPanel<T extends InspectorTask>({
                 }
               }}
             />
-            <span className="task-inspector-counter" aria-live="polite">
+            <span id={`${titleId}-notes-counter`} className="task-inspector-counter">
               {notes.length}/5.000
             </span>
           </div>

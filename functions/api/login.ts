@@ -7,6 +7,7 @@
  */
 import {
   createSessionToken,
+  isSameOriginRequest,
   jsonResponse,
   sessionCookie,
   verifyPassword,
@@ -24,6 +25,12 @@ const WINDOW_MS = 15 * 60 * 1000;
 
 function tooManyAttempts(ip: string): boolean {
   const now = Date.now();
+  if (attempts.size > 10_000) {
+    for (const [key, value] of attempts) {
+      if (value.resetAt <= now) attempts.delete(key);
+    }
+    if (attempts.size > 10_000) attempts.clear();
+  }
   const entry = attempts.get(ip);
   if (!entry || entry.resetAt <= now) {
     attempts.set(ip, { count: 1, resetAt: now + WINDOW_MS });
@@ -34,13 +41,17 @@ function tooManyAttempts(ip: string): boolean {
 }
 
 export async function onRequestPost({ request, env }: PagesContext): Promise<Response> {
-  if (!env.AUTH_USERNAME || !env.AUTH_PASSWORD_HASH || !env.SESSION_SECRET) {
+  if (
+    !env.AUTH_USERNAME ||
+    !env.AUTH_PASSWORD_HASH ||
+    !env.SESSION_SECRET ||
+    env.SESSION_SECRET.length < 32
+  ) {
     return jsonResponse({ ok: false, error: "Login não configurado no servidor." }, 500);
   }
 
   // CSRF: POST só aceito vindo da própria origem.
-  const origin = request.headers.get("Origin");
-  if (origin && origin !== new URL(request.url).origin) {
+  if (!isSameOriginRequest(request)) {
     return jsonResponse({ ok: false, error: "Origem não permitida." }, 403);
   }
 
@@ -52,6 +63,10 @@ export async function onRequestPost({ request, env }: PagesContext): Promise<Res
     );
   }
 
+  const contentLength = Number(request.headers.get("Content-Length") ?? 0);
+  if (contentLength > 4096) {
+    return jsonResponse({ ok: false, error: "Usuário ou senha incorretos." }, 401);
+  }
   let body: unknown;
   try {
     body = await request.json();

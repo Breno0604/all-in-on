@@ -22,3 +22,20 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Segredos locais — nunca versionar
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+*.pem
+*.key
+
+# Segredos e ambiente local — nunca versionar
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+.wrangler/

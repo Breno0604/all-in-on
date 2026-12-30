@@ -62,12 +62,8 @@ function Battery({ battery, counts, label }: BatteryProps) {
     .join(", ");
 
   return (
-    <div className="dashboard-battery">
-      <div
-        className="dashboard-battery__bar"
-        role="img"
-        aria-label={`${label}. ${description}`}
-      >
+    <div className="dashboard-battery" role="group" aria-label={`${label}. ${description}`}>
+      <div className="dashboard-battery__bar" aria-hidden="true">
         {segments.map((segment) =>
           segment.value > 0 ? (
             <span
@@ -78,13 +74,14 @@ function Battery({ battery, counts, label }: BatteryProps) {
           ) : null,
         )}
       </div>
-      <ul className="dashboard-battery__legend" aria-hidden="true">
+      <ul className="dashboard-battery__legend">
         {segments.map((segment) => (
           <li key={segment.key}>
             <span
               className={`dashboard-battery__dot dashboard-battery__segment--${segment.key}`}
             />
             {segment.name} <strong>{segment.count}</strong>
+            <span className="dashboard-sr">({Math.round(segment.value * 100)}%)</span>
           </li>
         ))}
       </ul>

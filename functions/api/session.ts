@@ -74,7 +74,19 @@ export async function verifyPassword(password: string, storedHash: string): Prom
   const iterations = Number(parts[1]);
   const salt = base64UrlDecode(parts[2] ?? "");
   const expected = base64UrlDecode(parts[3] ?? "");
-  if (!Number.isInteger(iterations) || iterations < 100_000 || !salt || !expected) return false;
+  if (
+    !Number.isInteger(iterations) ||
+    iterations < 100_000 ||
+    iterations > 1_000_000 ||
+    !salt ||
+    salt.length < 16 ||
+    salt.length > 64 ||
+    !expected ||
+    expected.length < 32 ||
+    expected.length > 64
+  ) {
+    return false;
+  }
 
   const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, [
     "deriveBits",
@@ -125,6 +137,7 @@ export async function verifySessionToken(
   token: string,
   secret: string,
 ): Promise<SessionPayload | null> {
+  if (token.length > 1024) return null;
   const [body, signaturePart, ...rest] = token.split(".");
   if (!body || !signaturePart || rest.length > 0) return null;
   const signature = base64UrlDecode(signaturePart);
@@ -147,7 +160,16 @@ export async function verifySessionToken(
     return null;
   }
   const now = Math.floor(Date.now() / 1000);
-  if (typeof payload.sub !== "string" || typeof payload.exp !== "number" || payload.exp <= now) {
+  if (
+    typeof payload.sub !== "string" ||
+    payload.sub.length === 0 ||
+    payload.sub.length > 100 ||
+    !Number.isInteger(payload.iat) ||
+    !Number.isInteger(payload.exp) ||
+    payload.iat > now + 60 ||
+    payload.exp <= now ||
+    payload.exp - payload.iat > SESSION_MAX_AGE_SECONDS
+  ) {
     return null;
   }
   return payload;
@@ -179,11 +201,18 @@ export function readSessionCookie(request: Request): string | null {
 }
 
 /** Sessão válida da requisição, ou null. Usar para proteger qualquer rota de dados. */
+export function isSameOriginRequest(request: Request): boolean {
+  const origin = request.headers.get("Origin");
+  if (origin) return origin === new URL(request.url).origin;
+  const fetchSite = request.headers.get("Sec-Fetch-Site");
+  return !fetchSite || fetchSite === "same-origin" || fetchSite === "none";
+}
+
 export async function requireSession(
   request: Request,
   env: AuthEnv,
 ): Promise<SessionPayload | null> {
-  if (!env.SESSION_SECRET || !env.AUTH_USERNAME) return null;
+  if (!env.SESSION_SECRET || env.SESSION_SECRET.length < 32 || !env.AUTH_USERNAME) return null;
   const token = readSessionCookie(request);
   if (!token) return null;
   const payload = await verifySessionToken(token, env.SESSION_SECRET);
@@ -194,7 +223,13 @@ export async function requireSession(
 export function jsonResponse(body: unknown, status: number, headers: HeadersInit = {}): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...headers },
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer",
+      ...headers,
+    },
   });
 }
 
@@ -209,6 +244,9 @@ export async function onRequestGet({ request, env }: PagesContext): Promise<Resp
 }
 
 /** DELETE /api/session — logout: apaga o cookie neste aparelho. */
-export async function onRequestDelete(): Promise<Response> {
+export async function onRequestDelete({ request }: PagesContext): Promise<Response> {
+  if (!isSameOriginRequest(request)) {
+    return jsonResponse({ ok: false, error: "Origem não permitida." }, 403);
+  }
   return jsonResponse({ ok: true }, 200, { "Set-Cookie": clearedSessionCookie() });
 }
