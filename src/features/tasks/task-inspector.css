@@ -208,8 +208,14 @@
   background: var(--color-surface);
 }
 
-.task-inspector-foot > .ui-button {
-  width: 100%;
+/* Excluir discreto; o vermelho cheio fica só para a confirmação. */
+.task-inspector-foot > .ui-button.task-inspector-delete {
+  width: auto;
+  color: var(--color-danger-text);
+}
+
+.task-inspector-foot > .ui-button.task-inspector-delete:hover:not(:disabled) {
+  background: var(--color-danger-soft);
 }
 
 .task-inspector-confirm p {

@@ -20,7 +20,11 @@
 .table-view__table th.is-sticky { z-index: 3; background: var(--color-surface-muted); }
 .table-view__table tbody tr:hover td.is-sticky { background: var(--color-surface-hover); }
 .table-view__name button { width: 100%; min-height: 44px; padding: 0 0 0 var(--space-2); border: 0; background: transparent; color: inherit; font: inherit; font-weight: var(--font-weight-medium); text-align: left; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
-.table-view__table td.is-full { padding: 0; }
+.table-view__table td.is-full { padding: 0; text-align: center; color: var(--color-text-faint); }
+.table-view__table th:nth-child(2) { width: 140px; }
+.table-view__table th:nth-child(3) { width: 128px; }
+.table-view__table th:nth-child(4) { width: 120px; }
+.table-view__table th.is-add { width: 56px; text-align: center; }
 .table-view__status,
 .table-view__priority { display: flex; align-items: center; justify-content: center; width: 100%; height: 44px; min-width: 112px; border: 0; border-radius: 0; font: inherit; font-size: var(--font-size-13); font-weight: var(--font-weight-semibold); color: var(--color-on-status-light); text-align: center; }
 .table-view__status { appearance: none; cursor: pointer; }

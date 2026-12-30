@@ -20,6 +20,22 @@ export const listByBoard = query({
   },
 });
 
+export const listAll = query({
+  args: {},
+  handler: async (ctx) => {
+    await requireAuth(ctx);
+    return await ctx.db.query("customColumns").collect();
+  },
+});
+
+export const valuesAll = query({
+  args: {},
+  handler: async (ctx) => {
+    await requireAuth(ctx);
+    return await ctx.db.query("customValues").collect();
+  },
+});
+
 export const valuesByBoard = query({
   args: { boardId: v.id("boards") },
   handler: async (ctx, args) => {

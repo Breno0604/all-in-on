@@ -8,6 +8,7 @@
 import {
   createSessionToken,
   isSameOriginRequest,
+  isValidPasswordHash,
   jsonResponse,
   sessionCookie,
   verifyPassword,
@@ -40,10 +41,38 @@ function tooManyAttempts(ip: string): boolean {
   return entry.count > MAX_ATTEMPTS;
 }
 
+const MAX_BODY_BYTES = 4096;
+
+/** Lê o corpo com teto real (Content-Length pode faltar ou mentir). */
+async function readBodyCapped(request: Request): Promise<string | null> {
+  if (!request.body) return null;
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > MAX_BODY_BYTES) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(merged);
+}
+
 export async function onRequestPost({ request, env }: PagesContext): Promise<Response> {
   if (
     !env.AUTH_USERNAME ||
     !env.AUTH_PASSWORD_HASH ||
+    !isValidPasswordHash(env.AUTH_PASSWORD_HASH) ||
     !env.SESSION_SECRET ||
     env.SESSION_SECRET.length < 32
   ) {
@@ -63,13 +92,13 @@ export async function onRequestPost({ request, env }: PagesContext): Promise<Res
     );
   }
 
-  const contentLength = Number(request.headers.get("Content-Length") ?? 0);
-  if (contentLength > 4096) {
+  const rawBody = await readBodyCapped(request);
+  if (rawBody === null) {
     return jsonResponse({ ok: false, error: "Usuário ou senha incorretos." }, 401);
   }
   let body: unknown;
   try {
-    body = await request.json();
+    body = JSON.parse(rawBody);
   } catch {
     return jsonResponse({ ok: false, error: "Usuário ou senha incorretos." }, 401);
   }

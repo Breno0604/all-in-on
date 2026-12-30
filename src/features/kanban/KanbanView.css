@@ -206,6 +206,14 @@
   color: var(--color-text);
 }
 
+/* Desktop: mover é arrastar; o seletor aparece no hover/foco (teclado). */
+@media (min-width: 901px) {
+  .kanban-move { max-height: 0; margin-top: 0; overflow: hidden; opacity: 0;
+    transition: max-height 160ms ease, opacity 160ms ease, margin-top 160ms ease; }
+  .kanban-card:hover .kanban-move,
+  .kanban-card:focus-within .kanban-move { max-height: 52px; margin-top: var(--space-2); opacity: 1; }
+}
+
 @media (max-width: 900px) {
   .kanban {
     grid-auto-flow: column;

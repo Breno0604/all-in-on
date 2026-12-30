@@ -14,6 +14,10 @@ Repositório: `Breno0604/all-in-on`, branch de produção: `main`.
 | `AUTH_PASSWORD_HASH` | Cloudflare, como **Secret** | Sim. É o hash da senha, nunca a senha |
 | `SESSION_SECRET` | Cloudflare, como **Secret** | Sim. Assina o passe de login do aparelho |
 | `VITE_CONVEX_URL` | Cloudflare, como **Variable** de build | Não. É só o endereço público do Convex |
+| `CONVEX_JWT_PRIVATE_KEY` | Cloudflare, como **Secret** | Sim. Assina o passe curto que abre os dados no Convex |
+| `CONVEX_JWT_KID` | Cloudflare, como **Variable** | Não. Só nomeia a chave |
+| `CONVEX_JWT_ISSUER` | Cloudflare, como **Variable** | Não. Endereço exato do site, ex. `https://all-in-on.pages.dev` |
+| `CONVEX_JWT_AUDIENCE` | Cloudflare, como **Variable** | Não. Valor fixo `all-in-on-convex` |
 
 Regras que não mudam:
 
@@ -79,33 +83,36 @@ Guarde essa URL de produção para a Parte 3. Ela não é segredo.
 > foi a troca escolhida para não guardar uma chave de publicação do Convex
 > dentro do Cloudflare.
 
-## Parte 2 — Gerar usuário, hash da senha e segredo de sessão
+## Parte 2 — Gerar usuário, hash, segredo de sessão e chaves do Convex
 
-Faça isto no seu computador, sem mandar nenhum valor por conversa.
+Um script faz tudo, no seu computador, sem mandar nenhum valor por conversa:
 
-1. Escolha o nome de usuário do aplicativo. Ele será o valor de
-   `AUTH_USERNAME`.
-2. Escolha uma senha nova, longa e exclusiva deste aplicativo.
-3. Gere o hash dela. Rode o comando abaixo, digite a senha quando ele
-   esperar, aperte `Enter` e copie a linha inteira que ele imprimir —
-   ela é o valor de `AUTH_PASSWORD_HASH`:
+```bash
+npm run segredos
+```
 
-   ```bash
-   node -e 'const c=require("crypto");let p="";process.stdin.on("data",d=>p+=d);process.stdin.on("end",()=>{p=p.replace(/\r?\n$/,"");const s=c.randomBytes(16);const h=c.pbkdf2Sync(p,s,210000,32,"sha256");const b=x=>x.toString("base64url");console.log("pbkdf2-sha256$210000$"+b(s)+"$"+b(h))})'
-   ```
+1. Digite o nome de usuário do aplicativo e aperte `Enter`.
+2. Digite uma senha nova, longa (mínimo 12 caracteres) e exclusiva deste
+   aplicativo. Ela não aparece na tela. Não use a senha já enviada em
+   conversa. Repita para confirmar.
+3. O script grava só o arquivo público `public/.well-known/jwks.json`
+   (vai para o GitHub com o código; é público por desenho) e imprime os
+   cinco valores para colar no Cloudflare na Parte 3:
+   `AUTH_USERNAME`, `AUTH_PASSWORD_HASH`, `SESSION_SECRET`,
+   `CONVEX_JWT_KID` e `CONVEX_JWT_PRIVATE_KEY`.
+4. Deixe esse terminal aberto até colar os valores na Parte 3. Depois
+   feche o terminal. Nenhum segredo fica gravado em arquivo.
 
-   O resultado começa com `pbkdf2-sha256$210000$`. A senha em si não aparece
-   no resultado nem fica no histórico do terminal. Feche o terminal depois
-   de colar o hash no Cloudflare.
-4. Gere o segredo de sessão e copie o resultado — ele é o valor de
-   `SESSION_SECRET`:
-
-   ```bash
-   node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
-   ```
+Para o ambiente Preview, rode depois `npm run segredos -- --preview`:
+ele gera um conjunto separado (outra senha pode ser a mesma, mas
+`SESSION_SECRET` e chave do Convex são diferentes) e só imprime o JWKS de
+preview, sem tocar no arquivo de produção.
 
 Trocar `SESSION_SECRET` depois derruba o login de todos os aparelhos.
-Trocar a senha é gerar um hash novo e substituir `AUTH_PASSWORD_HASH`.
+Trocar a senha é rodar o script de novo e substituir `AUTH_PASSWORD_HASH`
+— mas atenção: rodar de novo gera chave nova do Convex e o script se
+recusa a substituir o JWKS sem `--force`, porque isso invalida os passes
+antigos. Para só trocar a senha, peça orientação antes de usar `--force`.
 
 ## Parte 3 — Cloudflare Pages
 
@@ -141,20 +148,32 @@ Trocar a senha é gerar um hash novo e substituir `AUTH_PASSWORD_HASH`.
    | `AUTH_PASSWORD_HASH` | Secret | a linha `pbkdf2-sha256$210000$...` |
    | `SESSION_SECRET` | Secret | o valor aleatório gerado na Parte 2 |
    | `VITE_CONVEX_URL` | Variable | a Deployment URL de **produção** do Convex (`.convex.cloud`) |
+   | `CONVEX_JWT_PRIVATE_KEY` | Secret | o valor impresso pelo `npm run segredos` |
+   | `CONVEX_JWT_KID` | Variable | o `kid` impresso pelo script, igual ao do JWKS |
+   | `CONVEX_JWT_ISSUER` | Variable | o endereço exato do site, sem barra no fim, ex. `https://all-in-on.pages.dev` |
+   | `CONVEX_JWT_AUDIENCE` | Variable | `all-in-on-convex` |
 
 7. Repita o cadastro em **Preview**, com estes cuidados:
 
    - `VITE_CONVEX_URL`: use a URL de **desenvolvimento** do Convex (a que
      está em `.env.local`), para teste nunca escrever nos dados reais.
-   - `SESSION_SECRET`: gere outro valor, diferente do de produção.
-   - `AUTH_USERNAME` e `AUTH_PASSWORD_HASH`: podem ser os mesmos de
-     produção, ou um usuário de teste separado.
+   - Rode `npm run segredos -- --preview` e use os valores dele:
+     `SESSION_SECRET` e `CONVEX_JWT_PRIVATE_KEY`/`KID` diferentes dos de
+     produção. `AUTH_USERNAME` e `AUTH_PASSWORD_HASH` podem ser os mesmos.
+   - `CONVEX_JWT_ISSUER`: o endereço de preview daquele ambiente.
+     `CONVEX_JWT_AUDIENCE`: `all-in-on-convex`.
 
 8. Variável nova ou alterada só vale em publicação nova. Depois de
    cadastrar, abra **Deployments**, no item mais recente abra o menu
    **⋯** e escolha **Retry deployment**. Espere ficar verde.
 9. Abra o endereço publicado, no formato `https://all-in-on.pages.dev`
    (o painel mostra o endereço exato do projeto).
+
+Ordem que importa: o JWKS público precisa estar publicado no site
+(`https://all-in-on.pages.dev/.well-known/jwks.json` abrindo no navegador)
+antes de o Convex validar passes de verdade. Se os dados não abrirem logo
+após publicar, confira esse endereço primeiro, depois rode
+`npx convex deploy` de novo.
 
 A partir daí, cada envio para a `main` no GitHub publica o site
 automaticamente. Mudança em `convex/` continua pedindo o

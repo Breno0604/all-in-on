@@ -20,6 +20,15 @@ export const listByBoard = query({
   },
 });
 
+/** Todas as tarefas: Hoje, busca, calendário e painel leem o mesmo conjunto. */
+export const listAll = query({
+  args: {},
+  handler: async (ctx) => {
+    await requireAuth(ctx);
+    return await ctx.db.query("tasks").collect();
+  },
+});
+
 /** Hoje e atrasadas: prazo até `today`, fora de Feito/Arquivo. */
 export const todayAndOverdue = query({
   args: { today: v.string() },

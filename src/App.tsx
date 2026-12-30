@@ -2,17 +2,13 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ComponentTyp
 import { Button } from "./shared/ui/Button";
 import { ViewErrorBoundary } from "./shared/ui/ViewErrorBoundary";
 import { Login } from "./features/auth/Login";
+import { useSessionAuth } from "./features/auth/sessionAuthContext";
 import { BoardsPanel, type BoardColor } from "./features/boards/BoardsPanel";
 import { TodayView } from "./features/tasks/TodayView";
 import type { TaskInspectorPatch, TaskInspectorProps } from "./features/tasks/TaskInspector";
 import type { TableValues } from "./features/table/TableView";
-import {
-  searchTasks, toggleDone, withStatus,
-  type TaskLike, type TaskStatus,
-} from "./features/tasks/model";
-import type {
-  CustomColumn, CustomColumnInput, CustomValue,
-} from "./features/table/types";
+import { searchTasks, type TaskStatus } from "./features/tasks/model";
+import { AppDataProvider, useAppData, type Task } from "./shared/lib/useAppData";
 import "./App.css";
 
 // Hoje é a primeira tela e fica no pacote inicial. As demais visões e o
@@ -40,9 +36,6 @@ const VIEW_LOADERS: Partial<Record<View, () => Promise<unknown>>> = {
 
 type View = "hoje" | "tabela" | "kanban" | "calendario" | "painel";
 type Theme = "light" | "dark";
-
-interface Board { id: string; name: string; color: string; order: number; createdAt: number; updatedAt: number }
-interface Task extends TaskLike { notes?: string; createdAt: number; updatedAt: number }
 
 const VIEWS: { id: View; label: string; path: string }[] = [
   { id: "hoje", label: "Hoje", path: "M3 11 12 4l9 7M6 10v10h12V10" },
@@ -72,17 +65,13 @@ function initialTheme(): Theme {
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
-export default function App() {
-  const [auth, setAuth] = useState<"checking" | "in" | "out">(
-    import.meta.env.DEV ? "in" : "checking",
-  );
+function AppShell() {
+  const { auth, markAuthenticated, markUnauthenticated } = useSessionAuth();
   const [view, setView] = useState<View>("hoje");
   const [theme, setTheme] = useState<Theme>(initialTheme);
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [boards, setBoards] = useState<Board[]>([]);
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [columns, setColumns] = useState<CustomColumn[]>([]);
-  const [values, setValues] = useState<Record<string, Record<string, CustomValue | null>>>({});
+  const data = useAppData();
+  const { boards, tasks, columns, values } = data;
   const [boardId, setBoardId] = useState<string | undefined>(undefined);
   const [query, setQuery] = useState("");
   const [sheet, setSheet] = useState<{ boardId: string; status: TaskStatus } | null>(null);
@@ -101,13 +90,6 @@ export default function App() {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem("allinon-theme", theme);
   }, [theme]);
-
-  useEffect(() => {
-    if (import.meta.env.DEV) return;
-    fetch("/api/session", { credentials: "same-origin" })
-      .then((r) => setAuth(r.ok ? "in" : "out"))
-      .catch(() => setAuth("out"));
-  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -154,75 +136,40 @@ export default function App() {
     };
   }, [sheet]);
 
+  async function logout() {
+    // Apaga o cookie no servidor e limpa os dados da memória: nada fica
+    // visível para quem pegar o aparelho depois.
+    try {
+      await fetch("/api/session", { method: "DELETE", credentials: "same-origin" });
+    } catch { /* sem rede, a tela de login aparece do mesmo jeito */ }
+    setBoardId(undefined); setQuery(""); setSelectedId(null); setSheet(null);
+    setSidebarOpen(false); markUnauthenticated();
+  }
+
   const board = boards.find((b) => b.id === boardId) ?? boards[0];
   const visible = useMemo(() => searchTasks(tasks, query), [tasks, query]);
   const boardTasks = board ? visible.filter((t) => t.boardId === board.id) : [];
   const selected = tasks.find((t) => t.id === selectedId) ?? null;
 
-  function patchTask(id: string, fn: (t: Task) => Task) {
-    setTasks((prev) => prev.map((t) => (t.id === id ? { ...fn(t), updatedAt: Date.now() } : t)));
-  }
-
   function createBoard(input: { name: string; color: BoardColor }) {
-    const now = Date.now();
-    const b: Board = { id: crypto.randomUUID(), name: input.name, color: input.color,
-      order: boards.length, createdAt: now, updatedAt: now };
-    setBoards([...boards, b]); setBoardId(b.id);
-  }
-
-  function updateBoard(id: string, input: { name: string; color: BoardColor }) {
-    setBoards(boards.map((b) => b.id === id ? { ...b, ...input, updatedAt: Date.now() } : b));
+    void data.createBoard(input).then(setBoardId).catch(() => undefined);
   }
 
   function deleteBoard(id: string) {
-    const rest = boards.filter((b) => b.id !== id);
-    setBoards(rest);
-    setTasks(tasks.filter((t) => t.boardId !== id));
-    setColumns(columns.filter((c) => c.boardId !== id));
-    if (boardId === id) setBoardId(rest[0]?.id);
+    data.deleteBoard(id);
+    if (boardId === id) setBoardId(boards.find((b) => b.id !== id)?.id);
   }
 
   function addTask() {
     const name = draftName.trim();
     if (!name || !sheet) return;
-    const now = Date.now();
-    const task: Task = {
-      id: crypto.randomUUID(), boardId: sheet.boardId, name, status: sheet.status,
-      dueDate: draftDue || undefined, order: tasks.length,
-      completedAt: sheet.status === "Feito" ? now : undefined,
-      createdAt: now, updatedAt: now,
-    };
-    setTasks([...tasks, task]); setDraftName(""); setSheet(null);
-  }
-
-  function moveTask(taskId: string, status: TaskStatus, index: number) {
-    setTasks((prev) => {
-      const moved = prev.find((t) => t.id === taskId);
-      if (!moved) return prev;
-      const rest = prev.filter((t) => t.id !== taskId);
-      const column = rest.filter((t) => t.boardId === moved.boardId && t.status === status)
-        .sort((a, b) => a.order - b.order);
-      const before = column[index - 1]?.order ?? (column[0] ? column[0].order - 1 : 0);
-      const after = column[index]?.order ?? before + 2;
-      const order = (before + after) / 2;
-      return [...rest, { ...withStatus(moved, status, Date.now()), order, updatedAt: Date.now() }];
-    });
+    data.createTask({ boardId: sheet.boardId, name, status: sheet.status,
+      dueDate: draftDue || undefined });
+    setDraftName(""); setSheet(null);
   }
 
   function inspectorUpdate(task: Task, patch: TaskInspectorPatch) {
-    patchTask(task.id, (t) => {
-      let next = patch.status ? withStatus(t, patch.status, Date.now()) : t;
-      next = { ...next,
-        priority: patch.priority === null ? undefined : patch.priority ?? next.priority,
-        dueDate: patch.dueDate === null ? undefined : patch.dueDate ?? next.dueDate,
-        dueTime: patch.dueTime === null ? undefined : patch.dueTime ?? next.dueTime,
-        notes: patch.notes === null ? undefined : patch.notes ?? next.notes };
-      return next;
-    });
-  }
-
-  function addColumn(input: CustomColumnInput) {
-    setColumns([...columns, { ...input, id: crypto.randomUUID() }]);
+    data.updateTask(task.id, patch);
   }
 
   const nav = (cls: string) => (
@@ -247,7 +194,7 @@ export default function App() {
   function renderView() {
     if (view === "hoje") return (
       <TodayView boards={boards} tasks={visible} today={today}
-        onToggleDone={(t) => patchTask(t.id, (x) => toggleDone(x, Date.now()))}
+        onToggleDone={(t) => data.toggleTaskDone(t as Task)}
         onOpen={(t) => setSelectedId(t.id)} />
     );
     if (view === "tabela") return board ? (
@@ -255,15 +202,15 @@ export default function App() {
         columns={columns.filter((c) => c.boardId === board.id)}
         values={values as TableValues}
         onOpenTask={(t) => setSelectedId(t.id)}
-        onStatusChange={(t, s) => patchTask(t.id, (x) => withStatus(x, s, Date.now()))}
-        onCellChange={(t, c, v) => setValues({ ...values, [t.id]: { ...values[t.id], [c.id]: v } })}
+        onStatusChange={(t, s) => data.updateTask(t.id, { status: s })}
+        onCellChange={(t, c, v) => data.setCell(t.id, c, v)}
         onAddTask={() => setSheet({ boardId: board.id, status: "A fazer" })}
-        onAddColumn={addColumn}
-        onDeleteColumn={(c) => setColumns(columns.filter((x) => x.id !== c.id))} />
+        onAddColumn={(input) => data.createColumn(input)}
+        onDeleteColumn={(c) => data.deleteColumn(c.id)} />
     ) : emptyBoard("a tabela");
     if (view === "kanban") return board ? (
       <KanbanView tasks={boardTasks.map((t) => ({ ...t, boardColor: board.color }))}
-        onMove={moveTask} onOpen={(t) => setSelectedId(t.id)}
+        onMove={data.moveTask} onOpen={(t) => setSelectedId(t.id)}
         onAdd={(status) => setSheet({ boardId: board.id, status })} />
     ) : emptyBoard("o kanban");
     if (view === "calendario") return (
@@ -280,19 +227,12 @@ export default function App() {
           createdAt: t.createdAt, updatedAt: t.updatedAt }))}
         customColumns={columns.map((c) => ({ _id: c.id, boardId: c.boardId, name: c.name,
           type: c.type, options: c.options, order: c.order, createdAt: 0, updatedAt: 0 }))}
-        customValues={Object.entries(values).flatMap(([taskId, byColumn]) =>
-          Object.entries(byColumn).filter(([, v]) => v !== null).map(([columnId, v]) => ({
-            _id: `${taskId}:${columnId}`, taskId, columnId,
-            textValue: v?.kind === "text" ? v.value : undefined,
-            numberValue: v?.kind === "number" ? v.value : undefined,
-            dateValue: v?.kind === "date" ? v.value : undefined,
-            choiceValue: v?.kind === "choice" ? v.value : undefined,
-            createdAt: 0, updatedAt: 0 })))} />
+        customValues={data.rawValues} />
     );
   }
 
   if (auth === "checking") return <main className="gate" role="status">Carregando…</main>;
-  if (auth === "out") return <Login onSuccess={() => setAuth("in")} />;
+  if (auth === "out") return <Login onSuccess={markAuthenticated} />;
 
   const title = VIEWS.find((v) => v.id === view)?.label ?? "Hoje";
 
@@ -307,9 +247,10 @@ export default function App() {
             taskCount: tasks.filter((t) => t.boardId === b.id && t.status !== "Feito").length }))}
           selectedBoardId={board?.id}
           onSelect={(id) => { setBoardId(id); setSidebarOpen(false); }}
-          onCreate={createBoard} onUpdate={updateBoard} onDelete={deleteBoard} />
+          onCreate={createBoard} onUpdate={data.updateBoard} onDelete={deleteBoard} />
         <div className="user"><span className="avatar">B</span>
-          <span><b>Breno</b><small>Conectado neste aparelho</small></span></div>
+          <span><b>Breno</b><small>Conectado neste aparelho</small></span>
+          <button className="logout" onClick={() => void logout()}>Sair</button></div>
       </aside>
       {sidebarOpen ? <div className="scrim" aria-hidden="true" onClick={() => setSidebarOpen(false)} /> : null}
 
@@ -339,6 +280,8 @@ export default function App() {
           </Button>
         </header>
         <main className="content" key={view}>
+          {data.loading ? <p className="empty" role="status">Carregando seus dados…</p> : null}
+          {data.error ? <p className="empty" role="alert">{data.error}</p> : null}
           <ViewErrorBoundary key={view} label="esta visão">
             <Suspense fallback={<p className="view-loading" role="status">Carregando visão…</p>}>
               {renderView()}
@@ -356,7 +299,7 @@ export default function App() {
             boardName={boards.find((b) => b.id === selected.boardId)?.name}
             boardColor={boards.find((b) => b.id === selected.boardId)?.color}
             onClose={() => setSelectedId(null)} onUpdate={inspectorUpdate}
-              onDelete={(t) => { setTasks(tasks.filter((x) => x.id !== t.id)); setSelectedId(null); }} />
+              onDelete={(t) => { data.deleteTask(t.id); setSelectedId(null); }} />
           </Suspense>
         </ViewErrorBoundary>
       ) : null}
@@ -388,5 +331,13 @@ export default function App() {
         </div>
       ) : null}
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AppDataProvider>
+      <AppShell />
+    </AppDataProvider>
   );
 }

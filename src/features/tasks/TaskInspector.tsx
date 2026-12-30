@@ -96,6 +96,20 @@ function TaskInspectorPanel<T extends InspectorTask>({
   }, [confirmingDelete]);
 
   const busy = saving || deleting;
+
+  // Esc fecha mesmo com o foco fora do painel (ex.: após clicar numa área
+  // não focável dele, o foco cai no body e o onKeyDown do aside não recebe).
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      if (confirmingDelete) setConfirmingDelete(false);
+      else if (!busy) onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [confirmingDelete, busy, onClose]);
+
   const saveNotes = () => {
     const next = notes.trim() ? notes : null;
     if (next !== (task.notes ?? null)) onUpdate(task, { notes: next });
@@ -305,7 +319,8 @@ function TaskInspectorPanel<T extends InspectorTask>({
             </div>
           ) : (
             <Button
-              variant="danger"
+              variant="ghost"
+              className="task-inspector-delete"
               disabled={busy}
               onClick={() => setConfirmingDelete(true)}
             >

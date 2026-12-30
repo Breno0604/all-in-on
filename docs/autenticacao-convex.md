@@ -1,9 +1,10 @@
 # Ponte de autenticação: sessão do Cloudflare → Convex
 
-Desenho da rodada 3. **Ainda não implementado**: este documento define o
-contrato para criar o emissor de token, o `convex/auth.config.ts` e a ligação
-no cliente sem improvisar segurança. Nenhum segredo real entra neste arquivo,
-no código ou no GitHub.
+Desenho da rodada 3, implementação na rodada 4. **Já no código**:
+`convex/auth.config.ts` (customJwt) e `requireAuth()` fixando o esperado
+(subject `owner` + emissor). **Ainda falta**: o emissor
+`POST /api/convex-token`, o JWKS público e a ligação no cliente. Nenhum
+segredo real entra neste arquivo, no código ou no GitHub.
 
 ## Problema
 
@@ -106,32 +107,33 @@ As variáveis atuais (`AUTH_USERNAME`, `AUTH_PASSWORD_HASH`,
 o Convex: segredo simétrico compartilhado dobraria o estrago de um vazamento
 e nem é aceito pelo Convex.
 
-### O lado do Convex: `convex/auth.config.ts` (a criar)
+### O lado do Convex: `convex/auth.config.ts` (criado na rodada 4)
 
-```ts
-import type { AuthConfig } from "convex/server";
+O arquivo registra um provedor `customJwt` com `applicationID`
+`"all-in-on-convex"` (= `aud`), `algorithm: "ES256"` e JWKS em
+`<emissor>/.well-known/jwks.json`. Como o site ainda não tem domínio fixo, o
+emissor vem da variável `CONVEX_JWT_ISSUER` (origem exata, sem barra no
+fim), que precisa estar com o **mesmo valor em três lugares**:
 
-export default {
-  providers: [
-    {
-      type: "customJwt",
-      applicationID: "all-in-on-convex", // = aud do token
-      issuer: "https://<dominio-do-site>", // = iss do token, exato
-      jwks: "https://<dominio-do-site>/.well-known/jwks.json",
-      algorithm: "ES256",
-    },
-  ],
-} satisfies AuthConfig;
-```
+1. `.env.local` na máquina de quem roda `npx convex dev`/`deploy` — é daqui
+   que o `auth.config.ts` lê, no momento da publicação;
+2. deployment do Convex (`npx convex env set CONVEX_JWT_ISSUER <origem>`) —
+   para o `requireAuth()` conferir o emissor em tempo de execução;
+3. Cloudflare Pages — para o emissor assinar o token com o mesmo `iss`.
+
+Sem a variável, nenhum provedor é registrado e toda função recusa: falha
+fechada de propósito. Quando o domínio estiver fixo, trocar a variável por
+constante no arquivo é aceitável e elimina divergência entre os três lugares.
 
 Com isso o Convex confere assinatura, emissor, audiência e validade antes de
 qualquer função rodar, e `ctx.auth.getUserIdentity()` passa a devolver a
 identidade (`subject: "owner"`, `issuer`, `tokenIdentifier`).
 
-`requireAuth()` em `convex/lib/auth.ts` continua sendo a porteira de toda
-query/mutation pública: sem identidade, recusa. Como é usuário único, ele
-também deve fixar o esperado — `subject === "owner"` e o emissor do site —
-para um segundo provedor adicionado no futuro não liberar acesso por engano.
+`requireAuth()` em `convex/lib/auth.ts` é a porteira de toda query/mutation
+pública e já fixa o esperado: identidade presente, `subject === "owner"` e
+`issuer` igual ao `CONVEX_JWT_ISSUER` do deployment. Qualquer desvio — ou a
+variável ausente — recusa com erro genérico. Assim, um segundo provedor
+adicionado no futuro, ou token de outro ambiente, não libera acesso.
 
 ### O cliente (a ligar)
 

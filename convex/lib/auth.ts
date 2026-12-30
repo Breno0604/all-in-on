@@ -10,11 +10,22 @@ import type { QueryCtx, MutationCtx } from "../_generated/server";
  * público); o cookie HMAC nunca vai ao Convex. Desenho completo, chaves,
  * rotação e critérios de aceite em docs/autenticacao-convex.md.
  *
- * Ao implementar a ponte, fixar aqui também o esperado (subject "owner" e
- * o emissor do site), para um provedor futuro não liberar acesso por engano.
+ * Usuário único: além de existir identidade, ela tem que ser exatamente a
+ * esperada — subject "owner" e o emissor do site. Assim, um segundo
+ * provedor adicionado no futuro, ou um token de outro ambiente, não libera
+ * acesso por engano. Sem CONVEX_JWT_ISSUER no deployment, recusa tudo:
+ * falha fechada, nunca aberta.
  */
 export async function requireAuth(ctx: QueryCtx | MutationCtx) {
   const identity = await ctx.auth.getUserIdentity();
-  if (!identity) throw new Error("Não autenticado");
+  const expectedIssuer = process.env.CONVEX_JWT_ISSUER?.replace(/\/+$/, "");
+  if (
+    !identity ||
+    identity.subject !== "owner" ||
+    !expectedIssuer ||
+    identity.issuer !== expectedIssuer
+  ) {
+    throw new Error("Não autenticado");
+  }
   return identity;
 }

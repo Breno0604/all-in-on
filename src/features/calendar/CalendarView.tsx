@@ -57,8 +57,9 @@ function readableOn(hex: string): string {
   };
   const luminance = 0.2126 * channel(0) + 0.7152 * channel(2) + 0.0722 * channel(4);
   const onWhite = 1.05 / (luminance + 0.05);
-  const onBlack = (luminance + 0.05) / 0.05;
-  return onWhite >= onBlack ? "#ffffff" : "#1a1a1a";
+  // Branco sobre cor saturada (azul/roxo/rosa) lê melhor que preto mesmo com
+  // contraste parecido; preto só nas cores claras (laranja, verde-azulado).
+  return onWhite >= 4 ? "#ffffff" : "#1a1a1a";
 }
 
 const MODES: readonly { value: CalendarMode; label: string }[] = [

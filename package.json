@@ -11,7 +11,8 @@
     "test": "vitest run",
     "typecheck": "tsc -b --noEmit",
     "check:bundle": "node scripts/check-bundle.mjs",
-    "build:checked": "npm run build && npm run check:bundle"
+    "build:checked": "npm run build && npm run check:bundle",
+    "segredos": "node scripts/gerar-segredos.mjs"
   },
   "dependencies": {
     "@fontsource/figtree": "^6.0.1",

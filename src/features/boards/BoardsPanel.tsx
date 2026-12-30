@@ -273,7 +273,7 @@ export function BoardsPanel({
                     aria-label={`Editar quadro ${board.name}`}
                     disabled={disabled}
                   >
-                    <span aria-hidden="true">✎</span>
+                    <svg className="boards-row__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1 1-4z" /></svg>
                   </button>
                   <button
                     type="button"
@@ -286,7 +286,7 @@ export function BoardsPanel({
                     aria-label={`Excluir quadro ${board.name}`}
                     disabled={disabled}
                   >
-                    <span aria-hidden="true">🗑</span>
+                    <svg className="boards-row__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" /></svg>
                   </button>
                 </div>
               )}

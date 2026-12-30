@@ -1,22 +1,30 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { ConvexProvider } from "convex/react";
+import { ConvexProviderWithAuth } from "convex/react";
 import "./index.css";
 import App from "./App.tsx";
+import { SessionAuthProvider } from "./features/auth/sessionAuth.tsx";
+import { useConvexSessionAuth } from "./features/auth/useConvexSessionAuth.ts";
 import { getConvexClient } from "./shared/lib/convex.ts";
 
-// Provider condicional: com VITE_CONVEX_URL o app ganha o Convex;
-// sem a variável, roda só com estado local, sem quebrar o build.
+// Com VITE_CONVEX_URL, o Convex recebe o passe curto emitido a partir
+// da sessão do Cloudflare (token só em memória). Sem a variável, nenhum
+// cliente é criado e o app roda só com estado local, sem quebrar.
 const convexClient = getConvexClient();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    {convexClient ? (
-      <ConvexProvider client={convexClient}>
+    <SessionAuthProvider>
+      {convexClient ? (
+        <ConvexProviderWithAuth
+          client={convexClient}
+          useAuth={useConvexSessionAuth}
+        >
+          <App />
+        </ConvexProviderWithAuth>
+      ) : (
         <App />
-      </ConvexProvider>
-    ) : (
-      <App />
-    )}
+      )}
+    </SessionAuthProvider>
   </StrictMode>,
 );

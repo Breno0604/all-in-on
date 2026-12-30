@@ -29,7 +29,9 @@ export interface PagesContext<Env = AuthEnv> {
   env: Env;
 }
 
-export const SESSION_COOKIE = "allinon_session";
+// Prefixo __Host-: o navegador só aceita com Secure, Path=/ e sem Domain,
+// o que impede um subdomínio de plantar/sobrepor o cookie de sessão.
+export const SESSION_COOKIE = "__Host-allinon_session";
 export const SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60; // 30 dias
 
 const encoder = new TextEncoder();
@@ -67,10 +69,15 @@ async function sha256(value: string): Promise<Uint8Array> {
   return new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(value)));
 }
 
-/** Confere a senha contra o hash PBKDF2-SHA256 guardado no servidor. */
-export async function verifyPassword(password: string, storedHash: string): Promise<boolean> {
+interface ParsedPasswordHash {
+  iterations: number;
+  salt: Uint8Array;
+  expected: Uint8Array;
+}
+
+function parsePasswordHash(storedHash: string): ParsedPasswordHash | null {
   const parts = storedHash.split("$");
-  if (parts.length !== 4 || parts[0] !== "pbkdf2-sha256") return false;
+  if (parts.length !== 4 || parts[0] !== "pbkdf2-sha256") return null;
   const iterations = Number(parts[1]);
   const salt = base64UrlDecode(parts[2] ?? "");
   const expected = base64UrlDecode(parts[3] ?? "");
@@ -85,8 +92,21 @@ export async function verifyPassword(password: string, storedHash: string): Prom
     expected.length < 32 ||
     expected.length > 64
   ) {
-    return false;
+    return null;
   }
+  return { iterations, salt, expected };
+}
+
+/** Hash guardado está no formato esperado? (má configuração vira 500, não 401) */
+export function isValidPasswordHash(storedHash: string): boolean {
+  return parsePasswordHash(storedHash) !== null;
+}
+
+/** Confere a senha contra o hash PBKDF2-SHA256 guardado no servidor. */
+export async function verifyPassword(password: string, storedHash: string): Promise<boolean> {
+  const parsed = parsePasswordHash(storedHash);
+  if (!parsed) return false;
+  const { iterations, salt, expected } = parsed;
 
   const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, [
     "deriveBits",

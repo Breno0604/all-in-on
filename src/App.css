@@ -52,12 +52,13 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   padding: 10px 20px; background: var(--color-surface); border-bottom: 1px solid var(--color-border); }
 .titlebox { min-width: 0; }
 .titlebox h1 { margin: 0; font-family: var(--font-title); font-size: 20px; line-height: 1.15; }
-.sub { margin: 1px 0 0; font-size: 12px; color: var(--color-text-muted); text-transform: capitalize; }
+.sub { margin: 1px 0 0; font-size: 12px; color: var(--color-text-muted); }
+.sub::first-letter { text-transform: uppercase; }
 .search { display: flex; align-items: center; gap: 8px; height: 44px; margin-left: auto;
   padding: 0 12px; border: 1px solid var(--color-border-strong); border-radius: 8px;
   background: var(--color-surface-muted); color: var(--color-text-muted); }
 .search:focus-within { outline: 3px solid var(--color-focus); outline-offset: 2px; }
-.search input { width: 130px; border: 0; outline: 0; background: transparent;
+.search input { width: 130px; min-width: 0; border: 0; outline: 0; background: transparent;
   color: var(--color-text); font-size: 14px; }
 .iconbtn { display: inline-flex; align-items: center; justify-content: center;
   width: 44px; height: 44px; flex: 0 0 44px; padding: 0; border-radius: 8px;
@@ -73,8 +74,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .view-loading { margin: 0; padding: 18px; color: var(--color-text-muted);
   opacity: 0; animation: view-loading-in 160ms ease-out 300ms forwards; }
 @keyframes view-loading-in { to { opacity: 1; } }
-@media (max-width: 400px) {
-  .search input::placeholder { color: transparent; }
+/* Visões largas (tabela, kanban, calendário) usam mais da tela no desktop. */
+@media (min-width: 901px) {
+  .content:has(.kanban, .table-view, .calendar) { max-width: 1240px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -140,3 +142,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+.logout { margin-left: auto; min-height: 44px; padding: 0 12px; border: 1px solid #444;
+  border-radius: 8px; background: transparent; color: #e8e8e8; font-size: 13px; font-weight: 600; }
+.logout:hover { background: #262626; }

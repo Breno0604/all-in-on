@@ -24,6 +24,8 @@
 .today-prio--alta { background: var(--color-danger-soft); color: var(--color-danger-text); }
 .today-prio--media { background: var(--color-warning-soft); color: var(--color-warning-text); }
 .today-prio--baixa { background: var(--color-success-soft); color: var(--color-success-text); }
+.today-prio:empty { background: var(--color-surface-muted); }
+.today-prio:empty::after { content: "—"; color: var(--color-text-faint); }
 .today-check:focus-visible, .today-open:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 @media (max-width: 640px) {
   .today-task { grid-template-columns: 44px minmax(0, 1fr) 88px; column-gap: var(--space-2); }

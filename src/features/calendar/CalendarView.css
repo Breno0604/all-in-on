@@ -21,8 +21,9 @@
   font-size: var(--font-size-18);
   font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-tight);
-  text-transform: capitalize;
 }
+
+.calendar-title::first-letter { text-transform: uppercase; }
 
 .calendar-modes {
   display: inline-flex;
@@ -161,7 +162,8 @@
 .is-today > .calendar-month__day-head .calendar-day-number,
 .is-today > .calendar-week__head .calendar-day-number {
   color: var(--color-on-action);
-  background: var(--color-action);
+  /* Círculo visual de 30px; o alvo de toque continua com 44px. */
+  background: radial-gradient(circle 15px at center, var(--color-action) 15px, transparent 16px);
 }
 
 .calendar-today-label {
@@ -319,7 +321,7 @@
   .calendar-nav { margin-left: 0; }
 
   .calendar-month__day {
-    min-height: 6.5rem;
+    min-height: 5.25rem;
     padding: var(--space-1);
   }
 

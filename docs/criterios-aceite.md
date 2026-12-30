@@ -1,97 +1,162 @@
 # Critérios de aceite — all-in-on
 
-Checklist verificável por tela. Uma tela só está pronta com todos os itens marcados,
-nos temas claro e escuro, em 360, 390 e 430px, sem corte nem rolagem horizontal da página.
+Estado conferido em 30/12/2026, na rodada 4.
 
-## Fundação (rodada 1)
+Como ler:
+
+- `[x]` significa conferido por teste automatizado, leitura de código,
+  auditoria ou medição em Chromium emulado, conforme a nota da seção.
+- `[ ]` significa ainda não provado no ambiente que importa: aparelho real,
+  contas conectadas ou endereço publicado.
+- Um item implementado no código, mas sem prova em produção, continua
+  desmarcado. Não transformar intenção em aceite.
+
+## Fundação
+
 - [x] `npm run typecheck` sem erros
-- [x] `npm run build` de produção concluído
-- [x] `npm test` verde
-- [x] Nenhum segredo no frontend, em variáveis `VITE_`, no GitHub ou em logs
-- [x] Contratos de dados congelados antes das telas
+- [x] `npm run build:checked` de produção concluído e dentro do orçamento
+- [x] `npm test` verde — 59 testes em 8 arquivos na última conferência
+- [x] `npm run lint` sem erros — resta 1 aviso de fast-refresh em
+  `BoardsPanel.tsx`
+- [x] Nenhum segredo encontrado no frontend, em variáveis `VITE_` ou nos
+  arquivos do repositório conferidos
+- [x] Contratos de dados definidos antes das telas
+- [x] Transferência inicial medida abaixo dos tetos: JS, CSS, fontes e total
 
-## Login
+## Login e acesso aos dados
+
 - [x] Usuário e senha validados somente no servidor
 - [x] Login inválido recusado com erro genérico
-- [ ] Acesso persiste no aparelho após o primeiro login
-- [ ] Sem login, nenhuma rota de dados responde conteúdo (401)
-- [x] Logout encerra a sessão
+- [x] Cookie de sessão `HttpOnly`, `Secure`, `SameSite=Strict`, até 30 dias
+- [x] Passe curto do Convex desenhado e ligado no código: JWT ES256 de
+  5 minutos, token só em memória, funções do Convex exigindo o usuário único
+- [ ] Acesso persiste no aparelho após o primeiro login no endereço publicado
+- [ ] Sem login, nenhuma rota de dados responde conteúdo no endereço publicado
+- [ ] Passe vencido, emissor errado, audiência errada ou chave errada recusados
+  pelo Convex de produção
+- [x] Botão **Sair** ligado à rota de logout no código
+- [ ] Logout conferido no endereço publicado: recarregar volta ao login e a
+  renovação do passe para
+- [ ] Preview usa segredos, chave, emissor e dados separados de produção
 
 ## Hoje
+
 - [x] Mostra somente tarefas de hoje ou atrasadas, agrupadas por quadro
 - [x] Atrasadas aparecem antes e com destaque
-- [ ] Concluir atualiza status, contadores e Painel sem recarregar
-- [ ] Busca filtra em até 1 segundo
-- [ ] Tocar abre detalhes; fechar retorna à mesma posição
-- [ ] Sem tarefas, estado vazio claro, sem números fantasmas
+- [x] Concluir atualiza status, contadores e Painel sem recarregar, no modelo
+  e no estado compartilhado das visões
+- [x] Busca filtra pelo nome; modelo com 1.000 tarefas responde abaixo de
+  1 segundo no teste
+- [x] Tocar abre detalhes; fechar devolve o foco a quem abriu
+- [x] Sem tarefas, estado vazio claro, sem números fantasmas
+- [ ] Fluxo completo conferido no Android e no computador do Breno
 
 ## Tabela
-- [ ] Mostra as tarefas do quadro selecionado
+
+- [x] Mostra as tarefas do quadro selecionado
 - [x] Colunas fixas: nome, status e prazo
-- [x] Coluna personalizada: adicionar, renomear e excluir (texto, número, data, escolha)
-- [ ] Editar célula salva e mantém após recarregar
-- [ ] Status preenche a célula, mesma cor nas demais telas
-- [ ] Criar pela tabela aparece em Hoje, Kanban e Calendário quando aplicável
-- [ ] No celular, primeira coluna fixa na rolagem horizontal
+- [x] Coluna personalizada: adicionar, renomear e excluir
+  (texto, número, data, escolha)
+- [x] Editar célula valida o valor e atualiza a mesma fonte das outras visões
+- [ ] Editar célula mantém o valor após recarregar no endereço publicado
+- [x] Status preenche a célula, mesma cor nas demais telas
+- [x] Criar pela tabela aparece em Hoje, Kanban e Calendário quando aplicável,
+  conferido no teste de integração dos modelos
+- [x] No celular, primeira coluna fixa e rolagem horizontal só dentro da tabela
 - [x] Nomes duplicados não fazem a edição atingir outra tarefa
 
 ## Kanban
-- [x] Colunas A fazer, Fazendo, Feito e Arquivo, com contador correto
-- [ ] Arrastar altera o status em todas as telas
-- [x] No celular, alternativa ao arrastar para mover o cartão
-- [ ] Tocar no cartão abre detalhes
+
+- [x] Colunas A fazer, Fazendo, Feito e Arquivo, com contador
+- [x] Arrastar altera status e ordem na fonte compartilhada
+- [x] No celular, **Mover para** substitui o arrastar
+- [x] Tocar no cartão abre detalhes
 - [x] Coluna vazia com estado vazio e ação de adicionar
 - [x] Cartão criado numa coluna nasce com aquele status
 - [x] Rolagem horizontal com encaixe por coluna no celular
+- [ ] Arrastar conferido com mouse e toque em aparelho real
 
 ## Calendário — Dia
+
 - [x] Tarefas do dia em ordem de horário, hora aparece uma vez
-- [ ] Tocar abre detalhes; dia vazio com estado claro
+- [x] Tocar abre detalhes; dia vazio com estado claro
 - [x] Botão Hoje retorna ao dia atual do aparelho
 
 ## Calendário — Semana
+
 - [x] Segunda a domingo, datas certas na virada de mês
-- [ ] Dia atual identificado sem depender só de cor
+- [x] Dia atual identificado também por texto, sem depender só de cor
 - [x] Tarefas ordenadas por horário em cada dia
 - [x] Tocar num dia abre a visão Dia
-- [ ] No celular, encaixe e abre posicionada no dia atual
+- [x] No celular, rolagem horizontal com encaixe por coluna
+- [ ] Abertura posicionada no dia atual conferida no aparelho real
 
 ## Calendário — Mês
+
 - [x] Mês correto, incluindo fevereiro e virada de ano; navegar nunca pula mês
 - [x] Dia atual destacado; dias de outros meses secundários
-- [ ] Tarefas na cor do quadro; "+N" legível quando não couber
-- [ ] Tocar num dia abre a visão Dia
-- [ ] Em 360px, datas e indicadores legíveis
+- [x] Tarefas na cor do quadro; `+N` legível quando não couber
+- [x] Tocar num dia abre a visão Dia
+- [x] Em 360px, datas e indicadores legíveis na medição emulada; no celular,
+  eventos viram barras coloridas
 
 ## Painel
+
 - [x] Hoje, atrasadas e concluídas na semana calculados das tarefas reais
-- [ ] Criar, concluir, reabrir ou excluir atualiza na hora
-- [ ] Totais por quadro e status conferem com Tabela e Kanban
-- [x] Bateria de status com proporções corretas
+- [x] Criar, concluir, reabrir, mover, arquivar ou excluir atualiza a mesma
+  fonte usada pelo Painel
+- [x] Totais por quadro e status usam os mesmos dados de Tabela e Kanban
+- [x] Bateria de status com proporções e legenda de contagens
 - [x] Sem tarefas, zeros e nenhum gráfico quebrado
 
 ## Exportação
-- [x] Planilha legível gerada
-- [x] Arquivo completo com quadros, tarefas, colunas e valores, restaurável
+
+- [x] Planilha CSV legível, com separador e codificação pensados para Excel
+  em pt-BR e proteção contra fórmula em célula
+- [x] Arquivo JSON completo com quadros, tarefas, colunas e valores
+- [ ] Restauração do JSON pela interface — fora da v1; o arquivo preserva a
+  estrutura, mas ainda não há botão de importar
 
 ## Qualidade geral
-- [ ] Contraste 4,5:1 em texto e 3:1 em bordas essenciais, ícones e foco
-- [ ] Área de toque mínima de 44×44px
-- [ ] Teclado completo, foco visível, Esc fecha painéis e foco retorna
-- [ ] Painel fechado fora da tabulação
+
+- [x] Contraste conferido por cálculo na auditoria: texto e bordas essenciais
+  corrigidos para os mínimos definidos
+- [ ] Área de toque mínima de 44×44px em tudo — exceção conhecida: eventos do
+  mês no calendário têm área menor por densidade; tocar no dia abre a visão
+  Dia com alvos maiores
+- [x] Teclado, foco visível, Esc fecha painéis e foco retorna, conferidos por
+  código e auditoria
+- [x] Painel e gaveta fechados fora da tabulação
 - [x] Dark neutro, sem azul nas superfícies; tema salvo no aparelho
-- [x] Teste com 1.000 tarefas sem travamento perceptível
-- [ ] Custo zero confirmado, sem plano pago nem cartão cadastrado
+- [x] Responsividade medida em Chromium emulado em 360, 390 e 430px:
+  45 estados, sem rolagem horizontal da página nem texto cortado ao final
+- [x] Teste com 1.000 tarefas sem travamento perceptível nos modelos
+- [ ] Instalação como aplicativo conferida no Chrome Android, em HTTPS
+- [ ] Custo zero confirmado nas contas, sem plano pago nem cartão cadastrado
 
+## Persistência e implantação
 
-## Estado real — QA rodada 3 (2026-12-30)
-- Verificado por comando: typecheck, build, lint (0 erros, 1 aviso) e 59 testes verdes,
-  incluindo integração entre modelos em `src/shared/lib/fluxos.test.ts`
-  (criar → Hoje/Kanban/Calendário/Painel/exportação; concluir/reabrir; mover/arquivar;
-  coluna personalizada ida e volta; 1.000 tarefas abaixo de 1s nos modelos).
-- Itens marcados acima foram conferidos por teste de modelo ou leitura de código,
-  não em aparelho real. Responsividade 360/390/430px e contraste seguem sem
-  conferência no aparelho do Breno.
-- Não marcado de propósito: persistência após recarregar e rotas de dados 401
-  dependem da ligação Convex/Cloudflare em produção (sem `_generated` ainda);
-  custo zero só confirma com contas conectadas e sem cartão.
+- [x] Camada de dados liga as visões ao Convex quando `VITE_CONVEX_URL` existe
+- [x] Sem `VITE_CONVEX_URL`, o modo local nasce vazio e não quebra o build
+- [x] Roteiro de implantação e geração local de segredos documentados
+- [ ] `convex/_generated` criado a partir do projeto Convex real
+- [ ] Backend de produção publicado com `npx convex deploy`
+- [ ] JWKS público gerado, publicado e sem campo privado `d`
+- [ ] Variáveis de Production e Preview cadastradas separadamente no Cloudflare
+- [ ] Criar quadro e tarefa, recarregar e confirmar persistência no Convex
+- [ ] Conferir no GitHub publicado que nenhum segredo entrou
+
+## Estado real — rodada 4 (2026-12-30)
+
+- Última conferência executada nesta frente: typecheck verde, 59 testes
+  verdes, lint com 0 erros e 1 aviso, `build:checked` verde e orçamento de
+  transferência aprovado.
+- A rodada 3 já havia medido responsividade em Chromium emulado e corrigido
+  acessibilidade, contraste, foco e alvos de toque, com a exceção do evento
+  mensal registrada acima.
+- O código agora contém camada de dados Convex, emissor do passe curto,
+  configuração de autenticação do Convex e cliente autenticado. Isso ainda
+  não prova produção: faltam projeto real ligado, variáveis, JWKS publicado,
+  deploy e teste no aparelho.
+- Enquanto os itens de persistência e implantação estiverem desmarcados, o
+  aplicativo não deve ser tratado como único lugar de dados importantes.

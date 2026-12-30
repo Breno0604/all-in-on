@@ -25,6 +25,9 @@ function validConvexUrl(value: unknown): string | null {
     if (parsed.protocol !== "https:" && !(parsed.protocol === "http:" && isLocalhost)) {
       return null;
     }
+    // Só deployment Convex de verdade (a CSP já limita connect-src a
+    // *.convex.cloud; aqui o cliente nem tenta outro destino).
+    if (!isLocalhost && !parsed.hostname.endsWith(".convex.cloud")) return null;
     if (parsed.username || parsed.password) return null;
     return url;
   } catch {
