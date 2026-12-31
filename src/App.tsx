@@ -252,7 +252,8 @@ function AppShell() {
     if (view === "hoje") return (
       <TodayView boards={boards} tasks={visible} today={today}
         onToggleDone={(t) => data.toggleTaskDone(t as Task)}
-        onOpen={(t) => setSelectedId(t.id)} />
+        onOpen={(t) => setSelectedId(t.id)}
+        onAdd={(boardId) => openSheet(boardId, "A fazer")} />
     );
     if (view === "tabela") return board ? (
       <TableView board={board} tasks={boardTasks}
@@ -328,7 +329,7 @@ function AppShell() {
           <label className="search">
             <Icon path="M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12M20 20l-3.8-3.8" />
             <span className="sr">Buscar tarefas</span>
-            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar" />
+            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar tarefa" />
           </label>
           {query ? (
             <span className="sr" role="status">
@@ -345,7 +346,7 @@ function AppShell() {
             +<span>Nova tarefa</span>
           </Button>
         </header>
-        <main className="content">
+        <main className={`content${view === "hoje" ? " content--hoje" : ""}`}>
           {data.loading ? <DelayedLoading className="empty data-loading">Carregando seus dados…</DelayedLoading> : null}
           {data.error ? <p className="empty" role="alert">{data.error}</p> : null}
           <ViewErrorBoundary resetKey={view} label="esta visão">

@@ -154,7 +154,7 @@ export function TableView({
     <section className="table-view" aria-label={`Tabela do quadro ${board.name}`}>
       <header className="table-view__group">
         <span className="table-view__dot" style={{ background: board.color }} aria-hidden="true" />
-        <h2>{board.name}</h2>
+        <h2 style={{ color: board.color }}>{board.name}</h2>
         <span className="table-view__count">{tasks.length} itens</span>
         <span
           className="table-view__battery"
@@ -240,8 +240,8 @@ export function TableView({
               <tr key={task.id}>
                 <th
                   scope="row"
-                  className="is-sticky table-view__name"
-                  style={{ boxShadow: `inset 6px 0 0 ${board.color}` }}
+                  className={`is-sticky table-view__name${task.status === "Feito" ? " is-done" : ""}`}
+                  style={{ boxShadow: `inset 5px 0 0 ${board.color}` }}
                 >
                   <button
                     type="button"
@@ -269,7 +269,7 @@ export function TableView({
                     ))}
                   </select>
                 </td>
-                <td>{formatDue(task)}</td>
+                <td className={`table-view__due${task.dueDate && task.dueDate < new Date().toLocaleDateString("en-CA", { timeZone: "America/Fortaleza" }) && task.status !== "Feito" && task.status !== "Arquivo" ? " is-late" : ""}`}>{formatDue(task)}</td>
                 <td className="is-full">
                   {task.priority ? (
                     <span
@@ -355,7 +355,7 @@ export function TableView({
             ))}
             {tasks.length === 0 ? (
               <tr>
-                <td colSpan={5 + orderedColumns.length}>
+                <td className="table-view__empty" colSpan={5 + orderedColumns.length}>
                   Nenhuma tarefa neste quadro.
                 </td>
               </tr>

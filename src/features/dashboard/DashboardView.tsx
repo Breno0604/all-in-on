@@ -155,23 +155,23 @@ export function DashboardView({
   );
 
   const cards = [
-    { label: "Para hoje", value: indicators.today },
-    { label: "Atrasadas", value: indicators.overdue, alert: indicators.overdue > 0 },
-    { label: "Concluídas na semana", value: indicators.completedThisWeek },
-    { label: "Abertas", value: indicators.open },
+    { label: "Para hoje", value: indicators.today, tone: "blue", detail: `em ${indicators.byBoard.filter((b) => b.today > 0).length} quadros` },
+    { label: "Atrasadas", value: indicators.overdue, alert: indicators.overdue > 0, tone: "red", detail: indicators.overdue > 0 ? "resolver primeiro" : "nada atrasado" },
+    { label: "Concluídas na semana", value: indicators.completedThisWeek, tone: "green", detail: "desde segunda-feira" },
+    { label: "Abertas", value: indicators.open, tone: "purple", detail: `em ${boards.length} ${boards.length === 1 ? "quadro" : "quadros"}` },
   ];
 
   return (
     <div className="dashboard">
       <div className="dashboard-cards">
         {cards.map((card) => (
-          <Panel key={card.label} className="dashboard-card">
+          <Panel key={card.label} className={`dashboard-card dashboard-card--${card.tone}`}>
             <span
               className={`dashboard-card__value${card.alert ? " is-overdue" : ""}`}
             >
               {card.value}
             </span>
-            <span className="dashboard-card__label">{card.label}</span>
+            <span className="dashboard-card__label">{card.label}</span><span className="dashboard-card__detail">{card.detail}</span>
           </Panel>
         ))}
       </div>

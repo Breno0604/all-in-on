@@ -74,6 +74,7 @@ export function KanbanView({ tasks, onMove, onOpen, onAdd }: KanbanViewProps) {
           <section
             key={status}
             className={`kanban-col${overStatus === status ? " is-over" : ""}`}
+            data-status={status}
             style={{ "--col-color": STATUS_COLORS[status] } as React.CSSProperties}
             aria-label={`${status}, ${cards.length} ${cards.length === 1 ? "tarefa" : "tarefas"}`}
             onDragOver={(e) => {

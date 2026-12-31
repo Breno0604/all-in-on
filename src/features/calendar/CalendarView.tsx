@@ -272,7 +272,7 @@ export function CalendarView({
     return (
       <div className="calendar-day" aria-label={longDate(cursor)}>
         {dayTasks.length === 0 ? (
-          <p className="calendar-day__empty">Nada neste dia.</p>
+          <div className="calendar-day__empty"><strong>Nada neste dia</strong><span>Use Nova tarefa para agendar algo aqui.</span></div>
         ) : (
           dayTasks.map((task) => (
             <div className="calendar-day__slot" key={task.id}>
@@ -290,7 +290,7 @@ export function CalendarView({
   return (
     <section className={["calendar", className ?? ""].filter(Boolean).join(" ")} aria-label="Calendário">
       <header className="calendar-header">
-        <h2 className="calendar-title">{title}</h2>
+        <div><h2 className="calendar-title">{title}</h2><span className="calendar-summary">{tasks.filter((task) => task.dueDate).length} tarefas com prazo</span></div>
         <div className="calendar-modes" role="group" aria-label="Visão do calendário">
           {MODES.map((item) => (
             <button
@@ -317,6 +317,7 @@ export function CalendarView({
         </nav>
       </header>
 
+      {boards.length > 0 && (<div className="calendar-legend" aria-label="Quadros">{boards.map((board) => (<span key={board.id}><i style={{ background: board.color }} />{board.name}</span>))}</div>)}
       {mode === "mes" && renderMonth()}
       {mode === "semana" && renderWeek()}
       {mode === "dia" && renderDay()}
