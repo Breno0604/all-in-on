@@ -230,3 +230,23 @@
   }
   .kanban-card-open { touch-action: pan-y; }
 }
+
+/* Fluidez do deslize lateral com quadro cheio (200 cartões, Feito 130):
+   cartão fora da tela — abaixo na coluna ou nas colunas laterais — não
+   é renderizado nem pintado (content-visibility), então o deslize só
+   pinta o que está visível, incluindo os selects nativos caros.
+   contain-intrinsic-size com `auto` lembra a altura real de cada cartão
+   depois da primeira renderização; 139px é a altura típica medida do
+   cartão mobile, para a rolagem vertical não pular antes disso.
+   Só mobile: desktop mantém renderização completa. */
+@media (max-width: 900px) {
+  .kanban-card {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 139px;
+  }
+  /* Durante o deslize manual, nada de sombra/transição disputando frame:
+     sombra de coluna e transições de cartão só voltam ao soltar. */
+  .kanban.is-gesture-x .kanban-col { box-shadow: none; }
+  .kanban.is-gesture-x .kanban-card,
+  .kanban.is-gesture-x .kanban-add { transition: none; }
+}

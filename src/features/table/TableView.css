@@ -117,6 +117,17 @@
 .table-view__add:hover { background: var(--ref-hover); color: var(--color-action-text); }
 .table-view__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
+/* Até 900px a área rolável é o .content (altura fixa, overflow-y:auto)
+   e a Tabela é item da grade dele. Com overflow:hidden, o tamanho
+   mínimo automático do item vira 0: o cartão esticava só até a altura
+   visível e cortava as linhas restantes, sem nada para rolar (medido:
+   cartão 639px, conteúdo 9908px, .content sem faixa de rolagem).
+   height:max-content faz o cartão ter a altura da tabela inteira e
+   quem rola é o .content, como nas outras telas. */
+@media (max-width: 900px) {
+  .table-view { height: max-content; }
+}
+
 @media (max-width: 640px) {
   .table-view { box-shadow: 0 1px 3px rgb(41 47 76 / 6%); }
   .table-view__group { gap: 4px; padding: 8px 8px 4px; }

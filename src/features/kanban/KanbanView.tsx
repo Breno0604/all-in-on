@@ -55,8 +55,22 @@ export function KanbanView({ tasks, onMove, onOpen, onAdd }: KanbanViewProps) {
     id: number; startX: number; startY: number; startScroll: number;
     startIndex: number; mode: "pending" | "x" | "y";
     lastX: number; lastT: number; velocity: number;
+    // Medidos uma vez no toque inicial: ler layout (rect/scrollWidth) a
+    // cada pointermove força reflow no meio do deslize com 200 cartões.
+    targets: number[]; maxScroll: number;
   } | null>(null);
   const suppressClickUntil = useRef(0);
+  // Escritas de scrollLeft agrupadas por frame: pointermove dispara mais
+  // rápido que a tela (120Hz+ em alguns Android) e cada escrita repinta
+  // as colunas; o rAF mantém no máximo uma escrita por frame exibido.
+  const scrollFrame = useRef(0);
+  const pendingScroll = useRef<number | null>(null);
+  const settleTimer = useRef<number | undefined>(undefined);
+  const settleRestore = useRef<(() => void) | null>(null);
+  useEffect(() => () => {
+    cancelAnimationFrame(scrollFrame.current);
+    window.clearTimeout(settleTimer.current);
+  }, []);
 
   function columnTargets(board: HTMLElement): number[] {
     const boardLeft = board.getBoundingClientRect().left;
@@ -65,21 +79,59 @@ export function KanbanView({ tasks, onMove, onOpen, onAdd }: KanbanViewProps) {
     );
   }
 
+  // Alvos de encaixe pré-medidos na montagem/redimensionamento: medir no
+  // toque inicial força layout de 200 cartões bem no começo do deslize.
+  const targetsCache = useRef<{ width: number; targets: number[]; maxScroll: number } | null>(null);
+  useEffect(() => {
+    const board = boardRef.current;
+    if (!board) return;
+    const measure = () => {
+      targetsCache.current = {
+        width: board.clientWidth,
+        targets: columnTargets(board),
+        maxScroll: board.scrollWidth - board.clientWidth,
+      };
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
+
   function gestureDown(e: ReactPointerEvent) {
     if (e.pointerType === "mouse" || !e.isPrimary) return;
     if (!window.matchMedia("(max-width: 900px)").matches) return;
     const board = boardRef.current;
     if (!board) return;
-    const targets = columnTargets(board);
+    const cached = targetsCache.current;
+    const targets = cached && cached.width === board.clientWidth ? cached.targets : columnTargets(board);
+    const maxScroll = cached && cached.width === board.clientWidth
+      ? cached.maxScroll
+      : board.scrollWidth - board.clientWidth;
     const startIndex = targets.reduce(
       (best, t, i) => (Math.abs(t - board.scrollLeft) < Math.abs(targets[best] - board.scrollLeft) ? i : best),
       0,
     );
+    window.clearTimeout(settleTimer.current);
+    if (settleRestore.current) {
+      board.removeEventListener("scrollend", settleRestore.current);
+      settleRestore.current = null;
+    }
     gesture.current = {
       id: e.pointerId, startX: e.clientX, startY: e.clientY,
       startScroll: board.scrollLeft, startIndex, mode: "pending",
       lastX: e.clientX, lastT: e.timeStamp, velocity: 0,
+      targets, maxScroll,
     };
+  }
+
+  function queueScroll(board: HTMLElement, left: number) {
+    pendingScroll.current = left;
+    if (scrollFrame.current) return;
+    scrollFrame.current = requestAnimationFrame(() => {
+      scrollFrame.current = 0;
+      if (pendingScroll.current !== null) board.scrollLeft = pendingScroll.current;
+      pendingScroll.current = null;
+    });
   }
 
   function gestureMove(e: ReactPointerEvent) {
@@ -96,12 +148,16 @@ export function KanbanView({ tasks, onMove, onOpen, onAdd }: KanbanViewProps) {
       try { board.setPointerCapture(e.pointerId); } catch { /* captura é otimização */ }
     }
     e.preventDefault();
+    // Última posição coalescida: o navegador agrupa movimentos entre
+    // frames; usar a mais recente evita o dedo "andar na frente" do quadro.
+    const coalesced = e.nativeEvent.getCoalescedEvents?.();
+    const last = coalesced?.[coalesced.length - 1];
+    const x = last ? last.clientX : e.clientX;
     const dt = e.timeStamp - g.lastT;
-    if (dt > 0) g.velocity = (e.clientX - g.lastX) / dt;
-    g.lastX = e.clientX;
+    if (dt > 0) g.velocity = (x - g.lastX) / dt;
+    g.lastX = x;
     g.lastT = e.timeStamp;
-    const max = board.scrollWidth - board.clientWidth;
-    board.scrollLeft = Math.min(max, Math.max(0, g.startScroll - dx));
+    queueScroll(board, Math.min(g.maxScroll, Math.max(0, g.startScroll - (x - g.startX))));
   }
 
   function gestureEnd(e: ReactPointerEvent) {
@@ -115,13 +171,34 @@ export function KanbanView({ tasks, onMove, onOpen, onAdd }: KanbanViewProps) {
     let step = 0;
     if (dx < -48 || g.velocity < -0.5) step = 1;
     else if (dx > 48 || g.velocity > 0.5) step = -1;
-    const targets = columnTargets(board);
+    // Cancela a escrita pendente e fixa a posição final do dedo antes de
+    // encaixar, para o rAF não sobrescrever o destino depois.
+    cancelAnimationFrame(scrollFrame.current);
+    scrollFrame.current = 0;
+    if (pendingScroll.current !== null) board.scrollLeft = pendingScroll.current;
+    pendingScroll.current = null;
+    const targets = g.targets;
     const index = Math.min(targets.length - 1, Math.max(0, g.startIndex + step));
-    board.classList.remove("is-gesture-x");
-    board.scrollTo({
-      left: targets[index],
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-    });
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    board.scrollTo({ left: targets[index], behavior: reduced ? "auto" : "smooth" });
+    // O snap continua desligado durante o encaixe animado: religar no
+    // mesmo instante faz o snap mandatory disputar cada frame da
+    // animação. Religa ao fim da rolagem (ou por prazo, se o navegador
+    // não disparar scrollend).
+    const restoreSnap = () => {
+      settleRestore.current = null;
+      board.classList.remove("is-gesture-x");
+    };
+    if (reduced) {
+      restoreSnap();
+    } else {
+      settleRestore.current = restoreSnap;
+      board.addEventListener("scrollend", restoreSnap, { once: true });
+      settleTimer.current = window.setTimeout(() => {
+        board.removeEventListener("scrollend", restoreSnap);
+        restoreSnap();
+      }, 600);
+    }
   }
 
   function moveWithCollapse(id: string, status: KanbanStatus, index: number) {
