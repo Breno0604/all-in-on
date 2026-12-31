@@ -23,6 +23,11 @@ export interface DashboardViewProps {
   tasks: ExportTask[];
   customColumns?: ExportColumn[];
   customValues?: ExportValue[];
+  /**
+   * Dados completos para exportação, quando `tasks` está filtrado
+   * (busca ativa): indicadores refletem o filtro, exportar é tudo.
+   */
+  exportData?: ExportData;
   /** Data local de hoje (AAAA-MM-DD). Padrão: hoje do aparelho. */
   today?: string;
 }
@@ -131,6 +136,7 @@ export function DashboardView({
   tasks,
   customColumns = [],
   customValues = [],
+  exportData: fullExportData,
   today,
 }: DashboardViewProps) {
   const indicators = useMemo(
@@ -144,8 +150,8 @@ export function DashboardView({
   );
 
   const exportData: ExportData = useMemo(
-    () => ({ boards, tasks, customColumns, customValues }),
-    [boards, tasks, customColumns, customValues],
+    () => fullExportData ?? { boards, tasks, customColumns, customValues },
+    [fullExportData, boards, tasks, customColumns, customValues],
   );
 
   const cards = [
@@ -194,7 +200,7 @@ export function DashboardView({
 
       <Panel
         title="Exportar"
-        description={`${tasks.length} ${tasks.length === 1 ? "tarefa" : "tarefas"} em ${boards.length} ${boards.length === 1 ? "quadro" : "quadros"}.`}
+        description={`${exportData.tasks.length} ${exportData.tasks.length === 1 ? "tarefa" : "tarefas"} em ${exportData.boards.length} ${exportData.boards.length === 1 ? "quadro" : "quadros"}.`}
       >
         <div className="dashboard-export">
           <Button

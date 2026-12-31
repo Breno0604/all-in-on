@@ -17,7 +17,10 @@ export interface Board {
   name: string;
   color: string;
   order?: number;
+  /** Tarefas abertas (A fazer/Fazendo), para a linha do quadro. */
   taskCount?: number;
+  /** Todas as tarefas, para o aviso de exclusão não esconder concluídas. */
+  totalTaskCount?: number;
 }
 
 export interface BoardsPanelProps {
@@ -217,8 +220,8 @@ export function BoardsPanel({
                 <div className="boards-confirm" role="group" aria-label={`Confirmar exclusão de ${board.name}`}>
                   <p>
                     Excluir <strong>{board.name}</strong>
-                    {board.taskCount
-                      ? ` e suas ${board.taskCount} tarefa${board.taskCount > 1 ? "s" : ""}`
+                    {(board.totalTaskCount ?? board.taskCount)
+                      ? ` e suas ${board.totalTaskCount ?? board.taskCount} tarefa${(board.totalTaskCount ?? board.taskCount)! > 1 ? "s" : ""}`
                       : ""}
                     ? Não tem volta.
                   </p>

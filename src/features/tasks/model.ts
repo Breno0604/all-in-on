@@ -102,8 +102,16 @@ export function toggleDone<T extends TaskLike>(task: T, now: number): T {
   return withStatus(task, task.status === "Feito" ? "A fazer" : "Feito", now);
 }
 
+/** Minúsculas sem acento: "revisao" acha "Revisão" no uso diário em pt-BR. */
+function fold(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
 export function searchTasks<T extends TaskLike>(tasks: readonly T[], query: string): T[] {
-  const q = query.trim().toLowerCase();
+  const q = fold(query.trim());
   if (!q) return [...tasks];
-  return tasks.filter((t) => t.name.toLowerCase().includes(q));
+  return tasks.filter((t) => fold(t.name).includes(q));
 }

@@ -95,9 +95,11 @@ describe("status", () => {
     expect(withStatus(done, "Feito", 3000).completedAt).toBe(1000);
   });
 
-  it("busca ignora caixa e espaços", () => {
-    const tasks = [task({ name: "Exportar Base" }), task({ name: "Treino" })];
+  it("busca ignora caixa, espaços e acentos", () => {
+    const tasks = [task({ name: "Exportar Base" }), task({ name: "Revisão de ordens" })];
     expect(searchTasks(tasks, "  base ").length).toBe(1);
+    expect(searchTasks(tasks, "revisao").length).toBe(1);
+    expect(searchTasks(tasks, "REVISÃO").length).toBe(1);
     expect(searchTasks(tasks, "").length).toBe(2);
   });
 });

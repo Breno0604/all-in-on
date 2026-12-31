@@ -160,6 +160,14 @@ function AppShell() {
     if (boardId === id) setBoardId(boards.find((b) => b.id !== id)?.id);
   }
 
+  // Cada abertura da folha começa limpa: nome vazio e prazo de hoje,
+  // sem vazar o rascunho da tarefa anterior.
+  function openSheet(boardId: string, status: TaskStatus) {
+    setDraftName("");
+    setDraftDue(localToday());
+    setSheet({ boardId, status });
+  }
+
   function addTask() {
     const name = draftName.trim();
     if (!name || !sheet) return;
@@ -204,30 +212,35 @@ function AppShell() {
         onOpenTask={(t) => setSelectedId(t.id)}
         onStatusChange={(t, s) => data.updateTask(t.id, { status: s })}
         onCellChange={(t, c, v) => data.setCell(t.id, c, v)}
-        onAddTask={() => setSheet({ boardId: board.id, status: "A fazer" })}
+        onAddTask={() => openSheet(board.id, "A fazer")}
         onAddColumn={(input) => data.createColumn(input)}
         onDeleteColumn={(c) => data.deleteColumn(c.id)} />
     ) : emptyBoard("a tabela");
     if (view === "kanban") return board ? (
       <KanbanView tasks={boardTasks.map((t) => ({ ...t, boardColor: board.color }))}
         onMove={data.moveTask} onOpen={(t) => setSelectedId(t.id)}
-        onAdd={(status) => setSheet({ boardId: board.id, status })} />
+        onAdd={(status) => openSheet(board.id, status)} />
     ) : emptyBoard("o kanban");
     if (view === "calendario") return (
       <CalendarView tasks={visible} boards={boards} today={today}
         onTaskSelect={(t) => setSelectedId(t.id)} />
     );
+    const exportBoards = boards.map((b) => ({ _id: b.id, name: b.name, color: b.color,
+      order: b.order, createdAt: b.createdAt, updatedAt: b.updatedAt }));
+    const exportTask = (t: Task) => ({ _id: t.id, boardId: t.boardId, name: t.name,
+      status: t.status, priority: t.priority, dueDate: t.dueDate, dueTime: t.dueTime,
+      notes: t.notes, order: t.order, completedAt: t.completedAt,
+      createdAt: t.createdAt, updatedAt: t.updatedAt });
+    const exportColumns = columns.map((c) => ({ _id: c.id, boardId: c.boardId, name: c.name,
+      type: c.type, options: c.options, order: c.order, createdAt: 0, updatedAt: 0 }));
     return (
       <DashboardView today={today}
-        boards={boards.map((b) => ({ _id: b.id, name: b.name, color: b.color,
-          order: b.order, createdAt: b.createdAt, updatedAt: b.updatedAt }))}
-        tasks={tasks.map((t) => ({ _id: t.id, boardId: t.boardId, name: t.name,
-          status: t.status, priority: t.priority, dueDate: t.dueDate, dueTime: t.dueTime,
-          notes: t.notes, order: t.order, completedAt: t.completedAt,
-          createdAt: t.createdAt, updatedAt: t.updatedAt }))}
-        customColumns={columns.map((c) => ({ _id: c.id, boardId: c.boardId, name: c.name,
-          type: c.type, options: c.options, order: c.order, createdAt: 0, updatedAt: 0 }))}
-        customValues={data.rawValues} />
+        boards={exportBoards}
+        tasks={visible.map(exportTask)}
+        customColumns={exportColumns}
+        customValues={data.rawValues}
+        exportData={{ boards: exportBoards, tasks: tasks.map(exportTask),
+          customColumns: exportColumns, customValues: data.rawValues }} />
     );
   }
 
@@ -244,7 +257,9 @@ function AppShell() {
         {nav("sidenav")}
         <BoardsPanel
           boards={boards.map((b) => ({ ...b,
-            taskCount: tasks.filter((t) => t.boardId === b.id && t.status !== "Feito").length }))}
+            taskCount: tasks.filter((t) => t.boardId === b.id &&
+              (t.status === "A fazer" || t.status === "Fazendo")).length,
+            totalTaskCount: tasks.filter((t) => t.boardId === b.id).length }))}
           selectedBoardId={board?.id}
           onSelect={(id) => { setBoardId(id); setSidebarOpen(false); }}
           onCreate={createBoard} onUpdate={data.updateBoard} onDelete={deleteBoard} />
@@ -275,7 +290,7 @@ function AppShell() {
             <Icon path="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" />
           </button>
           <Button className="new-task" aria-label="Nova tarefa" disabled={!board}
-            onClick={() => board && setSheet({ boardId: board.id, status: "A fazer" })}>
+            onClick={() => board && openSheet(board.id, "A fazer")}>
             +<span>Nova tarefa</span>
           </Button>
         </header>

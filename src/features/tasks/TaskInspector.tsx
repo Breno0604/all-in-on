@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Button } from "../../shared/ui/Button";
 import {
   STATUS_COLORS,
@@ -97,6 +97,18 @@ function TaskInspectorPanel<T extends InspectorTask>({
 
   const busy = saving || deleting;
 
+  const saveNotes = useCallback(() => {
+    const next = notes.trim() ? notes : null;
+    if (next !== (task.notes ?? null)) onUpdate(task, { notes: next });
+  }, [notes, task, onUpdate]);
+
+  // Fechar por qualquer caminho (Esc, fundo, botão) salva a nota digitada:
+  // sem isso, Esc com o foco na nota perdia o texto sem aviso.
+  const close = useCallback(() => {
+    saveNotes();
+    onClose();
+  }, [saveNotes, onClose]);
+
   // Esc fecha mesmo com o foco fora do painel (ex.: após clicar numa área
   // não focável dele, o foco cai no body e o onKeyDown do aside não recebe).
   useEffect(() => {
@@ -104,22 +116,17 @@ function TaskInspectorPanel<T extends InspectorTask>({
       if (event.key !== "Escape") return;
       event.preventDefault();
       if (confirmingDelete) setConfirmingDelete(false);
-      else if (!busy) onClose();
+      else if (!busy) close();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [confirmingDelete, busy, onClose]);
-
-  const saveNotes = () => {
-    const next = notes.trim() ? notes : null;
-    if (next !== (task.notes ?? null)) onUpdate(task, { notes: next });
-  };
+  }, [confirmingDelete, busy, close]);
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
     if (event.key === "Escape") {
       event.preventDefault();
       if (confirmingDelete) setConfirmingDelete(false);
-      else if (!busy) onClose();
+      else if (!busy) close();
       return;
     }
     if (event.key !== "Tab" || !panelRef.current) return;
@@ -141,7 +148,7 @@ function TaskInspectorPanel<T extends InspectorTask>({
       <div
         className="task-inspector-scrim"
         aria-hidden="true"
-        onClick={busy ? undefined : onClose}
+        onClick={busy ? undefined : close}
       />
       <aside
         ref={panelRef}
@@ -172,7 +179,7 @@ function TaskInspectorPanel<T extends InspectorTask>({
             className="task-inspector-close"
             aria-label="Fechar detalhes"
             disabled={busy}
-            onClick={onClose}
+            onClick={close}
           >
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path d="M6 6l12 12M18 6 6 18" />
