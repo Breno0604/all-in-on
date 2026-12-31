@@ -273,8 +273,6 @@ function AppShell() {
     ) : emptyBoard("o kanban");
     if (view === "calendario") return (
       <CalendarView tasks={visible} boards={boards} today={today}
-        searchQuery={query}
-        totalWithDue={tasks.filter((t) => t.dueDate).length}
         onTaskSelect={(t) => setSelectedId(t.id)} />
     );
     const exportBoards = boards.map((b) => ({ _id: b.id, name: b.name, color: b.color,

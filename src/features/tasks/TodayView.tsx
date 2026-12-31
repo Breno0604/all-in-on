@@ -70,7 +70,11 @@ function dueShort(task: TaskLike, today: string): string {
 function dueMeta(task: TaskLike, today: string): string {
   if (!task.dueDate) return "Sem prazo";
   if (isOverdue(task, today)) return `Atrasada · ${dueShort(task, today)}`;
-  if (task.status === "Feito") return task.dueTime ? `Feita · hoje ${task.dueTime}` : "Feita · hoje";
+  if (task.status === "Feito" && task.completedAt) {
+    const done = new Date(task.completedAt);
+    const p = (n: number) => String(n).padStart(2, "0");
+    return `Feita às ${p(done.getHours())}:${p(done.getMinutes())}`;
+  }
   return task.dueTime ? `Hoje · ${task.dueTime}` : "Hoje";
 }
 
@@ -120,6 +124,11 @@ export function TodayView<T extends TaskLike>({
   const dueToday = sortTasks(
     tasks.filter((t) => t.dueDate === today && t.status !== "Arquivo"),
   );
+  const openToday = dueToday.filter((t) => t.status === "A fazer" || t.status === "Fazendo");
+  const doneToday = dueToday.filter((t) => t.status === "Feito");
+  const dayTotal = overdue.length + dueToday.length;
+  const progress = dayTotal === 0 ? 0 : Math.round((doneToday.length / dayTotal) * 100);
+  const boardsToday = new Set(dueToday.map((t) => t.boardId)).size;
 
   const groups: { id: string; name: string; color: string; items: T[]; red?: boolean }[] = [];
   if (overdue.length > 0) {
@@ -159,6 +168,31 @@ export function TodayView<T extends TaskLike>({
   return (
     <section className="today" aria-label="Tarefas de hoje">
       <div className="today-main">
+        <div className="today-kpis">
+          <div className="today-kpi today-kpi--blue">
+            <small>Para hoje</small>
+            <b>{openToday.length}</b>
+            <span>{boardsToday === 1 ? "em 1 quadro" : `em ${boardsToday} quadros`}</span>
+          </div>
+          <div className="today-kpi today-kpi--red">
+            <small>Atrasadas</small>
+            <b>{overdue.length}</b>
+            <span>resolver primeiro</span>
+          </div>
+          <div className="today-kpi today-kpi--green">
+            <small>Concluídas</small>
+            <b>{doneToday.length}</b>
+            <span>de {dayTotal} no dia</span>
+          </div>
+          <div className="today-kpi">
+            <small>Progresso do dia</small>
+            <b>{progress}%</b>
+            <span className="today-progress" aria-hidden="true">
+              <i style={{ width: `${progress}%` }} />
+            </span>
+          </div>
+        </div>
+
         <div className="today-summary">
           <p className="today-summary-big">
             {counts.done} <small>de {dueToday.length} hoje</small>
@@ -195,7 +229,7 @@ export function TodayView<T extends TaskLike>({
             ) : null}
           </div>
         ) : (
-          groups.map((group) => (
+          groups.map((group, groupIndex) => (
             <div key={group.id} className="today-group">
               <div className="today-group-head">
                 <span className="today-group-dot" style={{ background: group.color }} aria-hidden="true" />
@@ -205,6 +239,16 @@ export function TodayView<T extends TaskLike>({
                 </span>
                 <Battery tasks={group.items} red={group.red} />
               </div>
+              {groupIndex === 0 ? (
+                <div className="today-cols" aria-hidden="true">
+                  <span />
+                  <span />
+                  <span>Tarefa</span>
+                  <span>Status</span>
+                  <span>Prioridade</span>
+                  <span>Prazo</span>
+                </div>
+              ) : null}
               <ul className="today-list">
                 {group.items.map((task) => {
                   const late = isOverdue(task, today);

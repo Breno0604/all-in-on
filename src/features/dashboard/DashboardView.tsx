@@ -161,17 +161,8 @@ export function DashboardView({
     { label: "Abertas", value: indicators.open, tone: "purple", detail: `em ${boards.length} ${boards.length === 1 ? "quadro" : "quadros"}` },
   ];
 
-  const filtered = exportData.tasks.length > tasks.length;
-
   return (
     <div className="dashboard">
-      {filtered && (
-        <p className="dashboard-filter-note" role="status">
-          Busca ativa: indicadores das {tasks.length}{" "}
-          {tasks.length === 1 ? "tarefa encontrada" : "tarefas encontradas"},
-          de {exportData.tasks.length} no total. Exportar continua com tudo.
-        </p>
-      )}
       <div className="dashboard-cards">
         {cards.map((card) => (
           <Panel key={card.label} className={`dashboard-card dashboard-card--${card.tone}`}>

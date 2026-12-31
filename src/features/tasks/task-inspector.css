@@ -20,19 +20,15 @@
   animation: task-inspector-fade 180ms ease-out;
 }
 
-/* Mesma peça da folha do celular: cartão branco flutuante, raio 16,
-   borda completa e respiro. Altura só do conteúdo (com teto e rolagem),
-   para não sobrar vazio entre as notas e o rodapé. */
 .task-inspector {
   position: absolute;
-  top: 16px;
-  right: 16px;
+  top: 0;
+  right: 0;
   display: flex;
   flex-direction: column;
-  width: min(380px, calc(100% - 32px));
-  max-height: calc(100dvh - 32px);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
+  width: min(380px, 100vw);
+  height: 100dvh;
+  border-left: 1px solid var(--color-border);
   background: var(--color-surface);
   box-shadow: var(--shadow-panel);
   animation: task-inspector-in var(--transition-panel);
@@ -162,8 +158,7 @@
 }
 
 .task-inspector-field textarea {
-  height: 96px;
-  min-height: 88px;
+  min-height: 160px;
   padding: var(--space-3);
   line-height: var(--line-height-body);
   resize: vertical;
@@ -233,6 +228,7 @@
 }
 
 .task-inspector-foot {
+  margin-top: auto;
   padding: var(--space-4);
   padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
   border-top: 1px solid var(--color-border);
@@ -275,6 +271,10 @@
 }
 
 @media (max-width: 640px) {
+  .task-inspector {
+    width: min(380px, 94vw);
+  }
+
   .task-inspector-field input,
   .task-inspector-field select,
   .task-inspector-field textarea {

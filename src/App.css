@@ -12,35 +12,42 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 /* Painel esquerdo */
 .sidebar { position: sticky; top: 0; height: 100dvh; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable;
   display: flex; flex-direction: column; gap: 2px; padding: 18px 14px;
-  background: var(--color-surface); color: var(--color-text); border-right: 1px solid var(--color-border); }
+  background: #1c1f3b; color: #d6d8ea; --color-focus: #6db3ff; }
+/* Painel de quadros vive sobre a sidebar escura nos dois temas. */
+.sidebar .boards-panel {
+  --color-text: #ffffff; --color-text-muted: #9aa0c3; --color-text-faint: #8b90b8;
+  --color-surface: #262a4d; --color-surface-muted: #2c3057; --color-surface-hover: #262a4d;
+  --color-border: #3a3f6b; --color-border-strong: #4a5080; --color-action-soft: #262a4d;
+  --color-danger-soft: #4a1f2a; --color-danger-text: #ffa4b5; --color-focus: #6db3ff;
+}
 .brand, .user { display: flex; align-items: center; gap: 10px; padding: 2px 6px 18px; }
-.brand b { color: var(--color-text); font-size: 17px; letter-spacing: -.02em; }
-.brand small, .user small { display: block; color: var(--color-text-muted); font-size: 11px; }
+.brand b { color: #fff; font-size: 17px; letter-spacing: -.02em; }
+.brand small, .user small { display: block; color: #9aa0c3; font-size: 11px; }
 .logo { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px;
   background: var(--color-action); color: #fff; font-weight: 700; font-size: 17px; }
 .avatar { flex: 0 0 32px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
   background: #00c875; color: #06351f; font-weight: 700; }
-.user { margin-top: auto; padding: 12px 6px 2px; border-top: 1px solid var(--color-border); }
-.user b { color: var(--color-text); font-size: 13px; }
+.user { margin-top: auto; padding: 12px 6px 2px; border-top: 1px solid #2c3057; }
+.user b { color: #fff; font-size: 13px; }
 .sidenav { display: grid; gap: 2px; }
 .sidenav button, .board { display: flex; align-items: center; gap: 11px; min-height: 38px;
-  padding: 9px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--color-text-muted);
+  padding: 9px 10px; border: 0; border-radius: 8px; background: transparent; color: #c6c9e2;
   font-size: 14px; font-weight: 500; text-align: left;
   transition: background-color var(--transition-fast), color var(--transition-fast); }
 .sidenav button, .board, .logout, .bottombar button, .iconbtn {
   transition: background-color 120ms ease, color 120ms ease; }
-.sidenav button:hover, .board:hover { background: var(--color-surface-hover); color: var(--color-text); }
+.sidenav button:hover, .board:hover { background: #262a4d; }
 .sidenav button.on { background: var(--color-action); color: #fff; }
-.board.on { background: var(--color-action-soft); color: var(--color-text); }
+.board.on { background: #262a4d; }
 .navlabel { margin: 22px 6px 8px; font-size: 11px; font-weight: 700;
-  letter-spacing: .09em; text-transform: uppercase; color: var(--color-text-faint); }
+  letter-spacing: .09em; text-transform: uppercase; color: #8b90b8; }
 .boards { display: grid; gap: 4px; }
 .dot { width: 10px; height: 10px; flex: 0 0 10px; border-radius: 3px; }
-.count { margin-left: auto; color: var(--color-text-muted); font-size: 12px; }
-.side-empty { margin: 4px 6px; color: var(--color-text-muted); font-size: 13px; }
+.count { margin-left: auto; color: #9aa0c3; font-size: 12px; }
+.side-empty { margin: 4px 6px; color: #9aa0c3; font-size: 13px; }
 .new-board { display: flex; gap: 8px; margin-top: 12px; }
 .new-board input { flex: 1; min-width: 0; height: 44px; padding: 0 12px; border-radius: 8px;
-  border: 1px solid var(--color-border-strong); background: var(--color-surface); color: var(--color-text); font-size: 14px; }
+  border: 1px solid #4d4d4d; background: #1c1c1c; color: #f5f5f5; font-size: 14px; }
 
 /* Topo */
 .main-col { min-width: 0; display: flex; flex-direction: column; }
@@ -101,14 +108,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 @keyframes scrim-in { from { opacity: 0; } }
 @keyframes scrim-out { to { opacity: 0; } }
 
-/* Folha nova tarefa: mesma peça do celular (folha branca, raio 16,
-   campos de 44px). No computador ela flutua com respiro em volta e
-   borda completa, para não parecer cortada na borda inferior. */
-.modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: end center; padding: 24px; }
+/* Folha nova tarefa */
+.modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: end center; }
 .modal .scrim { z-index: 0; }
-.sheet { position: relative; z-index: 1; display: grid; gap: 12px; width: min(480px, 100%);
-  max-height: calc(100dvh - 48px); overflow: auto; scrollbar-gutter: stable; padding: 20px;
-  border: 1px solid var(--color-border); border-radius: var(--radius-xl); background: var(--color-surface); color: var(--color-text);
+.sheet { position: relative; z-index: 1; display: grid; gap: 12px; width: min(480px, 100vw);
+  max-height: 92dvh; overflow: auto; scrollbar-gutter: stable; padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
+  border: 1px solid var(--color-border); border-bottom: 0; border-radius: var(--radius-xl) var(--radius-xl) 0 0; background: var(--color-surface); color: var(--color-text);
   box-shadow: var(--shadow-panel); animation: sheet-in 200ms ease-out; }
 @keyframes sheet-in { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 .modal.closing { pointer-events: none; }
@@ -126,7 +131,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .sidebar { position: fixed; z-index: 40; left: 0; top: 0; width: 232px;
     transform: translateX(-105%); visibility: hidden;
     transition: transform var(--transition-panel), visibility 0s linear 300ms; }
-  .sidebar.open { transform: none; visibility: visible; border-right: 1px solid var(--color-border); box-shadow: var(--shadow-panel);
+  .sidebar.open { transform: none; visibility: visible; border-right: 1px solid #333; box-shadow: var(--shadow-panel);
     transition: transform var(--transition-panel); }
   .menu-btn { display: inline-flex; }
   .content { padding-bottom: 96px; }
@@ -155,10 +160,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .new-task span { display: none; }
   .content { padding: 14px 16px 96px; }
   input, select, textarea { font-size: 16px; }
-  /* Celular: folha encostada embaixo, largura total, como no print mobile. */
-  .modal { padding: 0; }
-  .sheet { width: 100vw; max-height: 92dvh; padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
-    border-bottom: 0; border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -166,10 +167,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 }
 .user { gap: 8px; }
 .user small { white-space: nowrap; font-size: 10.5px; }
-.logout { margin-left: auto; min-height: 32px; padding: 0 8px; border: 1px solid var(--color-border-strong);
-  border-radius: 8px; background: transparent; color: var(--color-text-muted); font-size: 12px; font-weight: 600; }
-.logout:hover { background: var(--color-surface-hover); }
-.sidenav button:active, .board:active, .logout:active { background: var(--color-surface-muted); }
+.logout { margin-left: auto; min-height: 32px; padding: 0 8px; border: 1px solid #3a3f6b;
+  border-radius: 8px; background: transparent; color: #c6c9e2; font-size: 12px; font-weight: 600; }
+.logout:hover { background: #262a4d; }
+.sidenav button:active, .board:active, .logout:active { background: #262a4d; }
 .sidenav button.on:active { background: var(--color-action-active); }
 .iconbtn:active { background: var(--color-surface-hover); }
 .bottombar button:active { background: #343b5e; }
@@ -179,9 +180,3 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .user > div { min-width: 0; }
 .user small { white-space: normal; line-height: 1.25; }
 .logout { flex: 0 0 auto; }
-
-/* Gaveta aberta: barra inferior some, sem navegação duplicada. */
-.shell:has(.sidebar.open) .bottombar { display: none; }
-:root[data-theme="dark"] .bottombar { background: var(--color-surface-muted); box-shadow: var(--shadow-panel); }
-:root[data-theme="dark"] .bottombar button { color: var(--color-text-muted); }
-:root[data-theme="dark"] .bottombar button:hover, :root[data-theme="dark"] .bottombar button:active { background: var(--color-surface-hover); }

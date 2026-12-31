@@ -229,17 +229,3 @@
  .dashboard-board{padding:12px}
  .dashboard-export .ui-button{flex-basis:100%}
 }
-
-/* ===== Mesmas peças do celular no desktop (celular é a referência) =====
-   Mesmos respiros, tamanhos e raios do mobile; no desktop só muda o
-   rearranjo (4 indicadores em linha, quadros em 2 colunas). */
-.dashboard{gap:12px}
-.dashboard-filter-note{margin:0;padding:10px 12px;border:1px solid #dfe3ee;border-radius:12px;background:#eef1fa;color:#005bb5;font-size:13px;font-weight:600}
-:root[data-theme="dark"] .dashboard-filter-note{border-color:var(--color-border);background:var(--color-action-soft);color:var(--color-action-text)}
-.dashboard-cards{gap:10px}
-.dashboard-card .ui-panel__body{padding:12px 12px 12px 16px}
-.dashboard-card__value{font-size:26px}
-.dashboard-card__detail{font-size:12px}
-.dashboard .ui-panel__header{padding:12px 12px 0}
-.dashboard .ui-panel__body{padding:10px 12px 14px}
-.dashboard-board{padding:12px}
