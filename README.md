@@ -172,3 +172,5 @@ docs/           implantação, autenticação e critérios de aceite
 scripts/        conferência de tamanho e geração local de segredos
 public/         manifesto, ícone, cabeçalhos e JWKS público quando gerado
 ```
+
+<!-- publicacao visual referencia 2026-12-31 -->
