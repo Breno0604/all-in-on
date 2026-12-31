@@ -3,7 +3,8 @@ import type { Board, Task } from "./useAppData";
 
 /**
  * DADOS FICTÍCIOS TEMPORÁRIOS — dezembro/2026 inteiro, para refinar o visual
- * com o app cheio (pedido do Breno em 31/12/2026).
+ * com o app cheio (pedido do Breno em 31/12/2026; ampliado no mesmo dia para
+ * 800 tarefas, 10x o conjunto inicial de 80, todas datadas em dezembro).
  *
  * COMO REMOVER DEPOIS (quando o visual fechar / o Convex ligar):
  *   1. Apagar este arquivo e `demoData.test.ts`.
@@ -25,110 +26,195 @@ const BOARD_DEFS = [
 
 type BoardId = (typeof BOARD_DEFS)[number]["id"];
 
-/** Nomes realistas da rotina, sem pessoas reais. Alguns longos de propósito,
- *  para testar corte/quebra de texto nos cartões. */
-const NAMES: Record<BoardId, readonly string[]> = {
-  "demo-board-trabalho": [
-    "Conferir retornos de ordens de serviço da manhã",
-    "Programar equipes de campo para a semana seguinte",
-    "Exportar base de serviços e conferir os filtros aplicados antes de distribuir",
-    "Revisar ordens de desligamento pendentes",
-    "Conferir trocas de medidor registradas no dia",
-    "Montar planilha de acompanhamento das equipes",
-    "Verificar ligações novas aguardando vistoria",
-    "Cobrar retorno das ordens vencidas",
-    "Conferir telemetria dos medidores de média tensão",
-    "Organizar roteiro de visitas por município",
-    "Revisar divergências entre retorno e sistema",
-    "Fechar relatório semanal de serviços executados",
-    "Conferir ordens devolvidas sem foto do medidor",
-    "Agendar revisita dos pontos com acesso impedido",
-    "Atualizar quadro de programação com as prioridades do dia seguinte",
-    "Conferir material das equipes antes da saída",
-    "Separar ordens por tipo: desligamento, ligação e troca",
-    "Revisar prazos das ordens mais antigas em aberto",
-    "Conferir apontamentos de campo lançados em duplicidade",
-    "Preparar resumo do mês para a coordenação",
-  ],
-  "demo-board-estudos": [
-    "Estudar componentes e props no React",
-    "Praticar inglês: ouvir o capítulo da história da semana",
-    "Revisar anotações da aula de TypeScript",
-    "Fazer exercícios de lógica de programação",
-    "Estudar consultas e mutações no Convex",
-    "Revisar vocabulário de inglês do trabalho",
-    "Assistir aula sobre formulários e validação",
-    "Praticar leitura de documentação em inglês por vinte minutos",
-    "Estudar publicação no Cloudflare Workers",
-    "Revisar erros anotados nos projetos anteriores",
-    "Fazer lição do curso de robótica",
-    "Estudar estado e efeitos no React",
-    "Praticar frases de inglês sobre a rotina do dia",
-    "Revisar conceitos de banco de dados e índices",
-    "Estudar acessibilidade: foco, contraste e toque mínimo",
-    "Organizar caderno de estudos da semana",
-    "Revisar o que foi estudado e explicar com as próprias palavras",
-    "Estudar testes unitários com Vitest",
-    "Praticar pronúncia das expressões do capítulo de inglês",
-    "Planejar a próxima semana de estudos",
-  ],
-  "demo-board-pessoal": [
-    "Treino de força em casa",
-    "Caminhada no fim da tarde",
-    "Dormir antes das 23h30 para recuperar o sono da semana",
-    "Respiração guiada por dez minutos",
-    "Revisar gastos do mês e conferir o que sobrou",
-    "Agendar revisão do carro",
-    "Separar documentos para organizar a pasta pessoal",
-    "Ligar para a família no fim de semana",
-    "Planejar as refeições da semana com lista de compras enxuta",
-    "Conferir vencimento do financiamento do carro",
-    "Alongamento depois do trabalho",
-    "Organizar fotos do celular e liberar espaço",
-    "Revisar metas do ano e ajustar o que ficou para trás",
-    "Caminhada leve ouvindo podcast",
-    "Treino de força: pernas e costas",
-    "Conferir plano de celular antes da renovação da promoção",
-    "Descansar sem tela na última hora do dia",
-    "Revisar assinatura de streaming que quase não uso",
-    "Preparar a mochila e a roupa do dia seguinte",
-    "Fechar o ano: o que funcionou e o que mudar",
-  ],
-  "demo-board-casa": [
-    "Comprar itens básicos no atacarejo",
-    "Limpar a cozinha e organizar a despensa",
-    "Conferir conta de energia e guardar o comprovante",
-    "Trocar o filtro do purificador de água",
-    "Organizar a área de serviço e separar o que vai doar",
-    "Verificar vazamento na torneira do banheiro",
-    "Pagar o condomínio antes do vencimento",
-    "Comprar produtos de limpeza que estão acabando",
-    "Limpar o ar-condicionado do quarto",
-    "Conferir pressão dos pneus e nível do óleo do carro",
-    "Arrumar o guarda-roupa e separar roupas sem uso",
-    "Fazer lista de compras da semana pelo encarte de ofertas",
-    "Varrer e passar pano na sala e nos quartos",
-    "Conferir validade dos alimentos da geladeira",
-    "Trocar lâmpada queimada da varanda",
-    "Organizar cabos e carregadores numa caixa só",
-    "Lavar roupa de cama e toalhas",
-    "Conferir o que falta para a ceia de fim de ano",
-    "Limpar a geladeira antes das compras do mês",
-    "Deixar a casa pronta para receber visita no feriado",
-  ],
+/**
+ * Nomes realistas da rotina, sem pessoas reais e sem repetir: cada quadro
+ * combina 8 ações com 25 assuntos da sua área (8 × 25 = 200 nomes únicos
+ * por quadro, 800 no conjunto). Alguns ganham um complemento longo de
+ * propósito, para testar corte/quebra de texto nos cartões.
+ */
+const NAME_PARTS: Record<BoardId, { actions: readonly string[]; subjects: readonly string[] }> = {
+  "demo-board-trabalho": {
+    actions: [
+      "Conferir",
+      "Revisar",
+      "Organizar",
+      "Priorizar",
+      "Atualizar",
+      "Registrar",
+      "Acompanhar",
+      "Separar",
+    ],
+    subjects: [
+      "retornos de ordens de serviço",
+      "ordens de desligamento pendentes",
+      "trocas de medidor registradas",
+      "ligações novas aguardando vistoria",
+      "ordens devolvidas sem foto do medidor",
+      "telemetria dos medidores de média tensão",
+      "roteiro de visitas por município",
+      "divergências entre retorno e sistema",
+      "relatório semanal de serviços executados",
+      "apontamentos de campo em duplicidade",
+      "prazos das ordens mais antigas em aberto",
+      "material das equipes antes da saída",
+      "programação das equipes para a semana seguinte",
+      "base de serviços exportada com os filtros do dia",
+      "chamados pendentes de instalação",
+      "revisitas de pontos com acesso impedido",
+      "ordens separadas por tipo de serviço",
+      "pendências de ligação nova por bairro",
+      "retornos recebidos das equipes pelo WhatsApp",
+      "planilha de acompanhamento das equipes",
+      "ordens vencidas aguardando retorno",
+      "registros de medição de clientes de média tensão",
+      "escala de atendimento do fim de semana",
+      "resumo mensal para a coordenação",
+      "prioridades do dia seguinte das equipes",
+    ],
+  },
+  "demo-board-estudos": {
+    actions: [
+      "Estudar",
+      "Revisar",
+      "Praticar",
+      "Resumir",
+      "Mapear",
+      "Anotar",
+      "Reforçar",
+      "Consolidar",
+    ],
+    subjects: [
+      "componentes e props no React",
+      "estado e efeitos no React",
+      "consultas e mutações no Convex",
+      "publicação no Cloudflare Workers",
+      "testes unitários com Vitest",
+      "formulários e validação no front-end",
+      "acessibilidade de foco e contraste",
+      "banco de dados e índices",
+      "vocabulário de inglês do trabalho",
+      "pronúncia das expressões do capítulo",
+      "leitura de documentação em inglês",
+      "frases de inglês sobre a rotina",
+      "lição do curso de robótica",
+      "anotações da aula de TypeScript",
+      "erros anotados nos projetos anteriores",
+      "lógica de programação com exercícios curtos",
+      "estrutura de pastas do projeto all-in-on",
+      "tipos e interfaces no TypeScript",
+      "rotas e navegação em aplicações web",
+      "cache e desempenho no celular",
+      "segurança de login e sessões",
+      "história em inglês da semana",
+      "expressões comuns do inglês falado",
+      "planejamento da semana de estudos",
+      "revisão geral antes de fechar o ano",
+    ],
+  },
+  "demo-board-pessoal": {
+    actions: [
+      "Planejar",
+      "Revisar",
+      "Organizar",
+      "Conferir",
+      "Retomar",
+      "Ajustar",
+      "Registrar",
+      "Reservar tempo para",
+    ],
+    subjects: [
+      "treino de força em casa",
+      "caminhada no fim da tarde",
+      "horário de dormir da semana",
+      "respiração guiada de dez minutos",
+      "gastos e sobra do mês",
+      "revisão programada do carro",
+      "documentos da pasta pessoal",
+      "ligação para a família no fim de semana",
+      "refeições e lista de compras da semana",
+      "vencimento do financiamento do carro",
+      "alongamento depois do trabalho",
+      "fotos e espaço livre do celular",
+      "metas do ano que ficaram para trás",
+      "podcasts salvos para a caminhada",
+      "treino de pernas e costas",
+      "plano de celular e fim da promoção",
+      "descanso sem tela à noite",
+      "assinaturas que quase não uso",
+      "mochila e roupa do dia seguinte",
+      "balanço do ano e planos do próximo",
+      "consulta e exames de rotina",
+      "leitura antes de dormir",
+      "tempo livre sem compromisso no sábado",
+      "senhas guardadas no cofre seguro",
+      "caminhada leve depois do almoço",
+    ],
+  },
+  "demo-board-casa": {
+    actions: [
+      "Organizar",
+      "Conferir",
+      "Revisar",
+      "Separar",
+      "Arrumar",
+      "Verificar",
+      "Planejar",
+      "Priorizar",
+    ],
+    subjects: [
+      "cozinha e despensa da casa",
+      "área de serviço e itens para doar",
+      "conta de energia e comprovante",
+      "filtro do purificador de água",
+      "torneira do banheiro com vazamento",
+      "condomínio antes do vencimento",
+      "produtos de limpeza que estão acabando",
+      "ar-condicionado do quarto",
+      "pneus e óleo do carro",
+      "guarda-roupa e roupas sem uso",
+      "lista de compras pelo encarte de ofertas",
+      "sala e quartos antes do fim de semana",
+      "validade dos alimentos da geladeira",
+      "lâmpada queimada da varanda",
+      "cabos e carregadores guardados",
+      "roupa de cama e toalhas",
+      "itens que faltam para a ceia",
+      "geladeira antes das compras do mês",
+      "casa para receber visita no feriado",
+      "banheiro e box depois do banho",
+      "varanda e plantas da janela",
+      "despensa e potes de mantimentos",
+      "lixo reciclável acumulado na área",
+      "roupas lavadas para passar e guardar",
+      "cantinho de trabalho em casa",
+    ],
+  },
 };
 
 const TIMES = ["07:30", "08:00", "09:15", "10:30", "13:00", "14:30", "16:00", "18:30", "19:45", "20:30"] as const;
 const PRIORITIES: readonly TaskPriority[] = ["Alta", "Média", "Média", "Baixa", "Alta", "Média", "Baixa"];
 
-/** Dias com 3 tarefas datadas; nos demais, 2. Total datado: 68. */
-const THREE_TASK_DAYS = new Set([3, 10, 17, 24, 29, 31]);
+/** 800 tarefas em 31 dias: 25 dias com 26 e 6 dias com 25 (25×26 + 6×25). */
+const LIGHT_DAYS = new Set([5, 10, 15, 20, 25, 30]);
 
-/** Sem prazo por quadro, para completar as colunas abertas sem lotar o Hoje
- *  de atrasadas: 3 por quadro (12 no total). */
-const UNDATED_PER_BOARD = 3;
+const TASKS_PER_BOARD = 200;
+/** Abertas por quadro (A fazer 20 + Fazendo 20), concentradas no fim do mês. */
+const OPEN_PER_BOARD = 40;
 
 const PRIORITY_RANK: Record<TaskPriority, number> = { Alta: 0, "Média": 1, Baixa: 2 };
+
+/** Nome único do quadro: permuta determinística das 200 combinações
+ *  ação×assunto (passo 37, coprimo com 200) para não agrupar nomes parecidos
+ *  em dias vizinhos. */
+function demoName(boardId: BoardId, boardOrdinal: number): string {
+  const { actions, subjects } = NAME_PARTS[boardId];
+  const combo = (boardOrdinal * 37) % TASKS_PER_BOARD;
+  const action = actions[Math.floor(combo / subjects.length)];
+  const subject = subjects[combo % subjects.length];
+  const base = `${action} ${subject}`;
+  // Alguns nomes longos de propósito (5 por quadro).
+  return combo % 41 === 0 ? `${base}, com calma e conferindo item por item` : base;
+}
 
 export function createDemoData(): { boards: Board[]; tasks: Task[] } {
   const base = Date.UTC(2026, 10, 30, 12, 0, 0); // 30/11/2026, só p/ carimbos
@@ -139,8 +225,8 @@ export function createDemoData(): { boards: Board[]; tasks: Task[] } {
     updatedAt: base,
   }));
 
-  // 1) Esqueleto datado: 1–31/12/2026, 2–3 por dia, quadro por índice global
-  //    (17 datadas por quadro). Dia 31: exatamente 3.
+  // 1) Esqueleto datado: 1–31/12/2026, 25–26 por dia, quadro por índice
+  //    global (200 por quadro). Array geral cronológico.
   interface Entry {
     day: number;
     boardIndex: number;
@@ -150,107 +236,65 @@ export function createDemoData(): { boards: Board[]; tasks: Task[] } {
   const entries: Entry[] = [];
   const cursor = [0, 0, 0, 0];
   for (let day = 1; day <= 31; day += 1) {
-    const perDay = THREE_TASK_DAYS.has(day) ? 3 : 2;
+    const perDay = LIGHT_DAYS.has(day) ? 25 : 26;
     for (let slot = 0; slot < perDay; slot += 1) {
       const boardIndex = entries.length % BOARD_DEFS.length;
       entries.push({ day, boardIndex, boardOrdinal: cursor[boardIndex]++, status: "Feito" });
     }
   }
 
-  // 2) Arquivo: 3 por quadro, sempre no passado (posições 2, 6 e 10).
+  // 2) Status por quadro, mesma proporção do conjunto inicial:
+  //    Feito 130, Arquivo 30, A fazer 20, Fazendo 20.
+  //    As 40 abertas de cada quadro são as suas últimas 40 tarefas do mês
+  //    (concentração máxima no fim de dezembro, alternando A fazer/Fazendo);
+  //    Arquivo espalhado entre as 160 primeiras; o resto é Feito.
   for (const e of entries) {
-    if (e.boardOrdinal === 2 || e.boardOrdinal === 6 || e.boardOrdinal === 10) {
+    if (e.boardOrdinal >= TASKS_PER_BOARD - OPEN_PER_BOARD) {
+      e.status = e.boardOrdinal % 2 === 0 ? "A fazer" : "Fazendo";
+    } else if (e.boardOrdinal % 16 === 3 || e.boardOrdinal % 16 === 8 || e.boardOrdinal % 16 === 13) {
       e.status = "Arquivo";
     }
   }
 
-  // 3) Abertas datadas: só 4 no total — 2 no dia 31 (quadros diferentes) e
-  //    2 atrasadas deliberadas de 28–30/12, uma para cada quadro restante.
-  //    Assim o Hoje não lota de atrasadas; o resto das colunas abertas vem
-  //    das sem prazo. Status complementa a divisão das sem prazo (passo 4),
-  //    fechando cada quadro com A fazer=2 e Fazendo=2.
-  const openStatusFor = (boardIndex: number): TaskStatus =>
-    boardIndex % 2 === 0 ? "Fazendo" : "A fazer";
-  const day31 = entries.filter((e) => e.day === 31);
-  const covered = new Set<number>();
-  for (const e of day31.slice(0, 2)) {
-    e.status = openStatusFor(e.boardIndex);
-    covered.add(e.boardIndex);
-  }
-  for (let b = 0; b < BOARD_DEFS.length; b += 1) {
-    if (covered.has(b)) continue;
-    const e = entries.find((x) => x.boardIndex === b && x.day >= 28 && x.day <= 30);
-    if (e) e.status = openStatusFor(b);
-  }
-  // 1–27/12 fica só Feito/Arquivo; 28–31 fecha com 6 Feito e 4 abertas.
-
-  // 4) Monta as tarefas datadas (array cronológico) e depois as sem prazo.
-  const tasks: Task[] = [];
-  let seq = 0;
-  const push = (
-    boardIndex: number,
-    name: string,
-    status: TaskStatus,
-    dueDate: string | undefined,
-    day: number | undefined,
-  ) => {
-    const index = seq;
-    seq += 1;
+  // 3) Monta as tarefas.
+  const tasks: Task[] = entries.map((e, index) => {
+    const board = BOARD_DEFS[e.boardIndex];
     const stamp = base + index * 60_000;
-    // Conclusão em horário local variado (09h–19h59, Fortaleza = UTC-3).
-    const doneHourLocal = 9 + ((index * 5) % 11);
-    const doneMinute = (index * 13) % 60;
-    tasks.push({
-      id: `demo-task-${String(index + 1).padStart(3, "0")}`,
-      boardId: BOARD_DEFS[boardIndex].id,
-      name,
-      status,
-      // Prioridade em ~80% das tarefas.
+    // Conclusão em horário local variado (08h–19h59, Fortaleza = UTC-3).
+    const doneHourLocal = 8 + ((index * 7) % 12);
+    const doneMinute = (index * 17) % 60;
+    return {
+      id: `demo-task-${String(index + 1).padStart(4, "0")}`,
+      boardId: board.id,
+      name: demoName(board.id, e.boardOrdinal),
+      status: e.status,
+      // Prioridade em 80% das tarefas.
       priority: index % 5 === 4 ? undefined : PRIORITIES[index % PRIORITIES.length],
-      dueDate,
-      dueTime: dueDate && index % 7 !== 3 ? TIMES[index % TIMES.length] : undefined,
+      dueDate: `2026-12-${String(e.day).padStart(2, "0")}`,
+      // Horário em 85% das tarefas (~15% sem horário).
+      dueTime: index % 20 === 3 || index % 20 === 10 || index % 20 === 17
+        ? undefined
+        : TIMES[index % TIMES.length],
       notes: index % 6 === 2 ? "Dado fictício para testar o visual." : undefined,
-      order: 0, // preenchido no passo 5
+      order: 0, // preenchido no passo 4
       completedAt:
-        status === "Feito" && day !== undefined
-          ? Date.UTC(2026, 11, day, doneHourLocal + 3, doneMinute)
+        e.status === "Feito"
+          ? Date.UTC(2026, 11, e.day, doneHourLocal + 3, doneMinute)
           : undefined,
       createdAt: stamp,
       updatedAt: stamp,
-    });
-  };
+    };
+  });
 
-  for (const e of entries) {
-    const board = BOARD_DEFS[e.boardIndex];
-    push(
-      e.boardIndex,
-      NAMES[board.id][e.boardOrdinal],
-      e.status,
-      `2026-12-${String(e.day).padStart(2, "0")}`,
-      e.day,
-    );
-  }
-
-  // Sem prazo: nomes restantes do quadro (sem repetir), abertas divididas
-  // A/A/F nos quadros pares e A/F/F nos ímpares.
-  for (let b = 0; b < BOARD_DEFS.length; b += 1) {
-    const board = BOARD_DEFS[b];
-    const statuses: TaskStatus[] =
-      b % 2 === 0 ? ["A fazer", "A fazer", "Fazendo"] : ["A fazer", "Fazendo", "Fazendo"];
-    for (let i = 0; i < UNDATED_PER_BOARD; i += 1) {
-      push(b, NAMES[board.id][cursor[b] + i], statuses[i], undefined, undefined);
-    }
-  }
-
-  // 5) order por quadro+status: abertas por urgência (prazo mais antigo
-  //    primeiro, sem prazo por último; desempate por prioridade e horário),
-  //    Feito/Arquivo do mais recente para o mais antigo.
+  // 4) order por quadro+status: abertas por urgência (prazo mais antigo
+  //    primeiro; desempate por prioridade e horário), Feito/Arquivo do
+  //    mais recente para o mais antigo.
   for (const board of boards) {
     for (const status of ["A fazer", "Fazendo", "Feito", "Arquivo"] as const) {
       const group = tasks.filter((t) => t.boardId === board.id && t.status === status);
       group.sort((a, b) => {
         if (status === "A fazer" || status === "Fazendo") {
-          const dateCmp = (a.dueDate ?? "9999-12-31").localeCompare(b.dueDate ?? "9999-12-31");
+          const dateCmp = (a.dueDate ?? "").localeCompare(b.dueDate ?? "");
           if (dateCmp !== 0) return dateCmp;
           const prioCmp =
             (a.priority ? PRIORITY_RANK[a.priority] : 3) -
@@ -258,7 +302,9 @@ export function createDemoData(): { boards: Board[]; tasks: Task[] } {
           if (prioCmp !== 0) return prioCmp;
           return (a.dueTime ?? "99:99").localeCompare(b.dueTime ?? "99:99");
         }
-        return (b.dueDate ?? "").localeCompare(a.dueDate ?? "");
+        const dateCmp = (b.dueDate ?? "").localeCompare(a.dueDate ?? "");
+        if (dateCmp !== 0) return dateCmp;
+        return a.id.localeCompare(b.id);
       });
       group.forEach((t, i) => {
         t.order = i;
