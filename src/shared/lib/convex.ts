@@ -3,7 +3,7 @@ import { ConvexReactClient } from "convex/react";
 /**
  * Cliente Convex condicional.
  *
- * Se `VITE_CONVEX_URL` existir (build de produção no Cloudflare Pages),
+ * Se `VITE_CONVEX_URL` existir (build de produção no Cloudflare Workers),
  * o app usa o Convex como fonte de dados. Sem a variável, nenhum cliente
  * é criado e o app segue com o estado local em memória — o build e o
  * desenvolvimento local nunca quebram por falta de configuração.

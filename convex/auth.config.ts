@@ -15,7 +15,7 @@ import type { AuthConfig } from "convex/server";
  *      (é daqui que este arquivo lê, no momento da publicação);
  *   2. deployment do Convex (`npx convex env set CONVEX_JWT_ISSUER ...`),
  *      para o requireAuth conferir o emissor em tempo de execução;
- *   3. Cloudflare Pages, para o emissor assinar o token com o mesmo `iss`.
+ *   3. Cloudflare Workers, para o emissor assinar o token com o mesmo `iss`.
  *
  * Sem a variável, nenhum provedor é registrado e toda função recusa:
  * falha fechada de propósito, nunca aberta.

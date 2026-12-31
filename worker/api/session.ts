@@ -1,5 +1,5 @@
 /**
- * Sessão do all-in-on (Cloudflare Pages Functions).
+ * Sessão do all-in-on (rotas /api/session e /api/login do Worker).
  *
  * Variáveis de ambiente SOMENTE do servidor (nunca VITE_, nunca no código):
  *   AUTH_USERNAME       usuário do Breno
@@ -24,7 +24,7 @@ export interface AuthEnv {
   SESSION_SECRET?: string;
 }
 
-export interface PagesContext<Env = AuthEnv> {
+export interface ApiContext<Env = AuthEnv> {
   request: Request;
   env: Env;
 }
@@ -254,7 +254,7 @@ export function jsonResponse(body: unknown, status: number, headers: HeadersInit
 }
 
 /** GET /api/session — o frontend pergunta se o aparelho já está logado. */
-export async function onRequestGet({ request, env }: PagesContext): Promise<Response> {
+export async function onRequestGet({ request, env }: ApiContext): Promise<Response> {
   const session = await requireSession(request, env);
   if (!session) return jsonResponse({ authenticated: false }, 401);
   return jsonResponse(
@@ -264,7 +264,7 @@ export async function onRequestGet({ request, env }: PagesContext): Promise<Resp
 }
 
 /** DELETE /api/session — logout: apaga o cookie neste aparelho. */
-export async function onRequestDelete({ request }: PagesContext): Promise<Response> {
+export async function onRequestDelete({ request }: ApiContext): Promise<Response> {
   if (!isSameOriginRequest(request)) {
     return jsonResponse({ ok: false, error: "Origem não permitida." }, 403);
   }

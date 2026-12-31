@@ -99,7 +99,7 @@ if (senha.length < 12) {
 const confirmacao = await perguntar("Repita a senha: ", { escondido: true });
 if (senha !== confirmacao) falhar("as senhas não conferem. Rode de novo.");
 
-// Hash da senha no formato que functions/api/session.ts espera.
+// Hash da senha no formato que worker/api/session.ts espera.
 const salt = randomBytes(16);
 const hash = pbkdf2Sync(senha, salt, 210_000, 32, "sha256");
 const b64url = (bytes) => bytes.toString("base64url");
@@ -141,7 +141,7 @@ if (preview) {
   console.log(`\nJWKS público gravado em public/.well-known/jwks.json (kid ${kid}).`);
   console.log("Esse arquivo vai para o GitHub junto com o código. É público por desenho.\n");
 }
-console.log(`Cole cada valor abaixo no Cloudflare Pages, ambiente ${ambiente},`);
+console.log(`Cole cada valor abaixo no Cloudflare Workers, ambiente ${ambiente},`);
 console.log("em Settings > Variables and Secrets. Depois feche este terminal.\n");
 console.log(`AUTH_USERNAME        (Secret)   ${usuario}`);
 console.log(`AUTH_PASSWORD_HASH   (Secret)   ${authPasswordHash}`);

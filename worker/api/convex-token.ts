@@ -10,7 +10,7 @@
  * Variáveis do servidor:
  *   CONVEX_JWT_PRIVATE_KEY  segredo — chave privada P-256 (PKCS#8)
  *   CONVEX_JWT_KID          nome da chave, igual ao kid do JWKS
- *   CONVEX_JWT_ISSUER       origem exata do site, ex. https://all-in-on.pages.dev
+ *   CONVEX_JWT_ISSUER       origem exata do site, ex. https://all-in-on.SEU-SUBDOMINIO.workers.dev
  *   CONVEX_JWT_AUDIENCE     opcional; padrão "all-in-on-convex" (= applicationID)
  */
 import {
@@ -18,7 +18,7 @@ import {
   jsonResponse,
   requireSession,
   type AuthEnv,
-  type PagesContext,
+  type ApiContext,
 } from "./session";
 
 export interface ConvexTokenEnv extends AuthEnv {
@@ -129,7 +129,7 @@ async function signConvexToken(env: ConvexTokenEnv): Promise<{ token: string; ex
 export async function onRequestPost({
   request,
   env,
-}: PagesContext<ConvexTokenEnv>): Promise<Response> {
+}: ApiContext<ConvexTokenEnv>): Promise<Response> {
   if (!isSameOriginRequest(request)) {
     return jsonResponse({ ok: false, error: "Origem não permitida." }, 403);
   }

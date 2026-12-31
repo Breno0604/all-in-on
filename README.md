@@ -66,12 +66,13 @@ offline. Sem internet, o aplicativo não promete abrir nem sincronizar dados.
 ## Arquitetura e segurança
 
 - **Interface:** React, Vite e TypeScript.
-- **Publicação:** Cloudflare Pages a partir do GitHub, branch `main`.
+- **Publicação:** Cloudflare Workers (Workers Builds) a partir do GitHub,
+  branch `main`; o Worker entrega `dist/` e as rotas `/api/*`.
 - **Dados:** Convex, com tabelas `boards`, `tasks`, `customColumns` e
   `customValues`, validação no servidor e exclusões em cascata.
-- **Login:** Cloudflare Pages Functions conferem usuário e hash da senha no
-  servidor e emitem cookie `HttpOnly`, `Secure` e `SameSite=Strict`, válido
-  por até 30 dias.
+- **Login:** as rotas do Worker (`worker/api/`) conferem usuário e hash da
+  senha no servidor e emitem cookie `HttpOnly`, `Secure` e `SameSite=Strict`,
+  válido por até 30 dias.
 - **Acesso ao Convex:** depois do login, o Cloudflare emite um passe JWT
   ES256 de 5 minutos. O Convex confere assinatura, emissor, audiência e
   validade; as funções também exigem o único usuário esperado. Sem passe
@@ -95,11 +96,13 @@ Resumo da ordem:
 2. Gerar localmente usuário, hash da senha, segredo de sessão, chave do passe
    e JWKS público com `npm run segredos`. Não envie nenhum valor secreto por
    conversa e não reutilize senha já exposta.
-3. Criar o Cloudflare Pages conectado somente a `Breno0604/all-in-on`, branch
-   `main`, comando `npm run build` e saída `dist`.
-4. Cadastrar em Production, e separadamente em Preview, as variáveis do
-   servidor e `VITE_CONVEX_URL`. Preview deve usar dados e segredos próprios,
-   nunca os de produção.
+3. Criar o Cloudflare Workers conectado somente a `Breno0604/all-in-on`, branch
+   `main`, comando de build `npm run build` e comando de deploy
+   `npx wrangler deploy`.
+4. Cadastrar em Settings > Variables and Secrets as variáveis do servidor e,
+   em Settings > Build > Build variables and secrets, `VITE_CONVEX_URL`.
+   Se usar previews, cada preview precisa de dados e segredos próprios, nunca
+   os de produção.
 5. Configurar o mesmo emissor `CONVEX_JWT_ISSUER` no Cloudflare e no
    deployment do Convex, publicar novamente e conferir login, persistência
    após recarregar, saída da sessão e registros no Convex.
@@ -152,8 +155,8 @@ npm run lint
 npm run build:checked
 ```
 
-`npm run dev` usa o modo local e não executa as Pages Functions. Para testar
-login e passe como em produção, siga a seção local de
+`npm run dev` usa o modo local e não executa o Worker. Para testar login e
+passe como em produção, siga a seção local de
 [docs/implantacao.md](docs/implantacao.md), com `.env.local` e `.dev.vars`
 fora do Git.
 
@@ -164,7 +167,7 @@ src/
   features/     auth, boards, tasks, table, kanban, calendar, dashboard, export
   shared/       componentes, dados, utilidades, estilos e tipos
 convex/         schema, consultas, mutações e autenticação do backend
-functions/api/  login, sessão e emissão do passe curto no Cloudflare
+worker/         Worker do Cloudflare: rotas /api/* (api/) e assets de dist/
 docs/           implantação, autenticação e critérios de aceite
 scripts/        conferência de tamanho e geração local de segredos
 public/         manifesto, ícone, cabeçalhos e JWKS público quando gerado

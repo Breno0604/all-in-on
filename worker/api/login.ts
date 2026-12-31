@@ -13,7 +13,7 @@ import {
   sessionCookie,
   verifyPassword,
   verifyUsername,
-  type PagesContext,
+  type ApiContext,
 } from "./session";
 
 /**
@@ -68,7 +68,7 @@ async function readBodyCapped(request: Request): Promise<string | null> {
   return new TextDecoder().decode(merged);
 }
 
-export async function onRequestPost({ request, env }: PagesContext): Promise<Response> {
+export async function onRequestPost({ request, env }: ApiContext): Promise<Response> {
   if (
     !env.AUTH_USERNAME ||
     !env.AUTH_PASSWORD_HASH ||

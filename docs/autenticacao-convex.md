@@ -13,7 +13,7 @@ Hoje o login já funciona no servidor do Cloudflare:
 - `POST /api/login` confere usuário e hash da senha nas variáveis do servidor;
 - a sessão fica num cookie `HttpOnly; Secure; SameSite=Strict`, assinado com
   HMAC-SHA256 (`SESSION_SECRET`), válido por 30 dias;
-- `requireSession()` em `functions/api/session.ts` valida esse cookie.
+- `requireSession()` em `worker/api/session.ts` valida esse cookie.
 
 Esse cookie **não pode** ser o token do Convex, por três motivos:
 
@@ -71,7 +71,7 @@ Cliente Convex ──► envia JWT ao Convex
 
 ### O emissor: `POST /api/convex-token` (a criar)
 
-Nova Pages Function em `functions/api/convex-token.ts`:
+Rota do Worker em `worker/api/convex-token.ts`, chamada pelo `worker/index.ts`:
 
 1. Só aceita `POST` da própria origem (mesma checagem de `Origin` do login),
    para nenhum site de fora disparar emissão usando o cookie.
@@ -89,11 +89,11 @@ Par de chaves P-256 gerado **uma vez, localmente**, fora do chat:
 
 | Peça | Onde vive | Observação |
 | --- | --- | --- |
-| Chave privada (PKCS#8) | Variável secreta `CONVEX_JWT_PRIVATE_KEY` no Cloudflare Pages | Nunca em código, GitHub, `VITE_` ou conversa. Quem tem ela emite passe válido. |
+| Chave privada (PKCS#8) | Variável secreta `CONVEX_JWT_PRIVATE_KEY` no Cloudflare Workers | Nunca em código, GitHub, `VITE_` ou conversa. Quem tem ela emite passe válido. |
 | `kid` | Variável `CONVEX_JWT_KID` no Cloudflare e no JWKS | Não é segredo; só nomeia a chave, ex. `all-in-on-2026-01`. |
 | Chave pública (JWKS) | `public/.well-known/jwks.json` no repositório | Pública por desenho. Campos `kty`, `crv`, `x`, `y`, `kid`, `use: "sig"`, `alg: "ES256"`. **Jamais** incluir o campo `d` (é a parte privada). |
 
-Variáveis novas no Cloudflare Pages (produção e preview **separadas**, com
+Variáveis novas no Cloudflare Workers (produção e preview **separadas**, com
 pares de chave diferentes — preview nunca assina como produção):
 
 - `CONVEX_JWT_PRIVATE_KEY` — segredo;
@@ -119,7 +119,7 @@ fim), que precisa estar com o **mesmo valor em três lugares**:
    que o `auth.config.ts` lê, no momento da publicação;
 2. deployment do Convex (`npx convex env set CONVEX_JWT_ISSUER <origem>`) —
    para o `requireAuth()` conferir o emissor em tempo de execução;
-3. Cloudflare Pages — para o emissor assinar o token com o mesmo `iss`.
+3. Cloudflare Workers — para o emissor assinar o token com o mesmo `iss`.
 
 Sem a variável, nenhum provedor é registrado e toda função recusa: falha
 fechada de propósito. Quando o domínio estiver fixo, trocar a variável por
@@ -172,8 +172,8 @@ adicionado no futuro, ou token de outro ambiente, não libera acesso.
 - Produção, preview e desenvolvimento têm emissor, audiência e chaves
   próprios; token de um ambiente não vale no outro (emissor/audiência
   diferentes já garantem isso).
-- `vite dev` não roda Pages Functions: para testar a ponte localmente, usar
-  `wrangler pages dev` ou apontar para um deployment Convex de
+- `npm run dev` (Vite) não roda o Worker: para testar a ponte localmente,
+  usar `npm run build` + `npx wrangler dev` ou apontar para um deployment Convex de
   desenvolvimento com o emissor de desenvolvimento. O desvio de login que
   existe só em `import.meta.env.DEV` não pode gerar token nem existir no
   build de produção.

@@ -1,8 +1,8 @@
 # Implantação do all-in-on
 
-Roteiro exato para publicar o aplicativo no **Cloudflare Pages**, com os dados
-no **Convex**, usando só os planos gratuitos. Nenhum passo pede cartão; se
-alguma tela pedir cartão ou plano pago, pare e não continue.
+Roteiro exato para publicar o aplicativo no **Cloudflare Workers**, com os
+dados no **Convex**, usando só os planos gratuitos. Nenhum passo pede cartão;
+se alguma tela pedir cartão ou plano pago, pare e não continue.
 
 Repositório: `Breno0604/all-in-on`, branch de produção: `main`.
 
@@ -10,14 +10,14 @@ Repositório: `Breno0604/all-in-on`, branch de produção: `main`.
 
 | Variável | Onde fica | É segredo? |
 | --- | --- | --- |
-| `AUTH_USERNAME` | Cloudflare, como **Secret** | Sim, tratar como segredo |
-| `AUTH_PASSWORD_HASH` | Cloudflare, como **Secret** | Sim. É o hash da senha, nunca a senha |
-| `SESSION_SECRET` | Cloudflare, como **Secret** | Sim. Assina o passe de login do aparelho |
-| `VITE_CONVEX_URL` | Cloudflare, como **Variable** de build | Não. É só o endereço público do Convex |
-| `CONVEX_JWT_PRIVATE_KEY` | Cloudflare, como **Secret** | Sim. Assina o passe curto que abre os dados no Convex |
-| `CONVEX_JWT_KID` | Cloudflare, como **Variable** | Não. Só nomeia a chave |
-| `CONVEX_JWT_ISSUER` | Cloudflare, como **Variable** | Não. Endereço exato do site, ex. `https://all-in-on.pages.dev` |
-| `CONVEX_JWT_AUDIENCE` | Cloudflare, como **Variable** | Não. Valor fixo `all-in-on-convex` |
+| `AUTH_USERNAME` | Cloudflare, em **Settings > Variables and Secrets** (runtime), como **Secret** | Sim, tratar como segredo |
+| `AUTH_PASSWORD_HASH` | Cloudflare, em **Settings > Variables and Secrets** (runtime), como **Secret** | Sim. É o hash da senha, nunca a senha |
+| `SESSION_SECRET` | Cloudflare, em **Settings > Variables and Secrets** (runtime), como **Secret** | Sim. Assina o passe de login do aparelho |
+| `VITE_CONVEX_URL` | Cloudflare, em **Settings > Build > Build variables and secrets** (só build) | Não. É só o endereço público do Convex |
+| `CONVEX_JWT_PRIVATE_KEY` | Cloudflare, em **Settings > Variables and Secrets** (runtime), como **Secret** | Sim. Assina o passe curto que abre os dados no Convex |
+| `CONVEX_JWT_KID` | Cloudflare, em **Settings > Variables and Secrets** (runtime), como **Text** | Não. Só nomeia a chave |
+| `CONVEX_JWT_ISSUER` | Cloudflare, em **Settings > Variables and Secrets** (runtime), como **Text** | Não. Origem exata do Worker, ex. `https://all-in-on.SEU-SUBDOMINIO.workers.dev` |
+| `CONVEX_JWT_AUDIENCE` | Cloudflare, em **Settings > Variables and Secrets** (runtime), como **Text** | Não. Valor fixo `all-in-on-convex` |
 
 Regras que não mudam:
 
@@ -28,12 +28,13 @@ Regras que não mudam:
   diferente de qualquer senha já usada, e digite-a só no seu computador para
   gerar o hash e na tela de login do aplicativo.
 - Produção e preview têm conjuntos separados de variáveis no Cloudflare.
-  Cadastrar só em produção deixa o preview sem login.
+  Cadastrar só em produção deixa o preview sem login. Se não for usar
+  previews, trabalhe só na branch `main`.
 
 ## Parte 1 — Convex
 
 Faça isto no terminal, dentro da pasta do projeto (a que contém
-`package.json`, `convex/` e `functions/`).
+`package.json`, `convex/`, `worker/` e `wrangler.toml`).
 
 1. Instale as dependências:
 
@@ -114,70 +115,72 @@ Trocar a senha é rodar o script de novo e substituir `AUTH_PASSWORD_HASH`
 recusa a substituir o JWKS sem `--force`, porque isso invalida os passes
 antigos. Para só trocar a senha, peça orientação antes de usar `--force`.
 
-## Parte 3 — Cloudflare Pages
+## Parte 3 — Cloudflare Workers
 
 1. Entre no painel do Cloudflare e abra **Workers & Pages**.
-2. Clique em **Create application**, aba **Pages**, e escolha
-   **Connect to Git**.
+2. Clique em **Create application** e escolha conectar um repositório do
+   GitHub no fluxo de **Workers** (é o modo atual do Cloudflare; não use o
+   link de Pages no rodapé).
 3. Conecte o GitHub e autorize somente o repositório
-   `Breno0604/all-in-on`. Selecione esse repositório e clique em
-   **Begin setup**.
-4. Preencha exatamente assim:
+   `Breno0604/all-in-on`. Selecione esse repositório e conecte.
+4. Preencha a configuração do build exatamente assim:
 
    | Campo | Valor |
    | --- | --- |
    | Project name | `all-in-on` |
    | Production branch | `main` |
-   | Framework preset | `React (Vite)` — se não aparecer, `None` |
    | Build command | `npm run build` |
-   | Build output directory | `dist` |
+   | Deploy command | `npx wrangler deploy` |
    | Root directory | vazio (raiz do repositório) |
 
-5. Se a tela mostrar **Environment variables** já nesta etapa, cadastre as
-   quatro variáveis da tabela abaixo antes de publicar. Se não mostrar,
-   clique em **Save and Deploy**, espere a primeira publicação terminar e
-   cadastre no passo 6 — o login só funciona depois disso e de uma nova
-   publicação.
-6. No projeto criado, abra **Settings > Variables and Secrets** (em contas
-   com o painel antigo, **Settings > Environment variables**). Cadastre em
-   **Production**:
+5. Clique em **Save and Deploy**. Se o primeiro deploy falhar, cadastre as
+   variáveis dos passos 6 e 7 e repita pelo **Retry deployment** no passo 8.
+6. No Worker criado, abra **Settings > Variables and Secrets** (runtime) e
+   cadastre:
 
    | Nome | Tipo | Valor |
    | --- | --- | --- |
    | `AUTH_USERNAME` | Secret | o usuário escolhido na Parte 2 |
    | `AUTH_PASSWORD_HASH` | Secret | a linha `pbkdf2-sha256$210000$...` |
    | `SESSION_SECRET` | Secret | o valor aleatório gerado na Parte 2 |
-   | `VITE_CONVEX_URL` | Variable | a Deployment URL de **produção** do Convex (`.convex.cloud`) |
    | `CONVEX_JWT_PRIVATE_KEY` | Secret | o valor impresso pelo `npm run segredos` |
-   | `CONVEX_JWT_KID` | Variable | o `kid` impresso pelo script, igual ao do JWKS |
-   | `CONVEX_JWT_ISSUER` | Variable | o endereço exato do site, sem barra no fim, ex. `https://all-in-on.pages.dev` |
-   | `CONVEX_JWT_AUDIENCE` | Variable | `all-in-on-convex` |
+   | `CONVEX_JWT_KID` | Text | o `kid` impresso pelo script, igual ao do JWKS |
+   | `CONVEX_JWT_ISSUER` | Text | a origem exata do Worker, sem barra no fim, ex. `https://all-in-on.SEU-SUBDOMINIO.workers.dev` |
+   | `CONVEX_JWT_AUDIENCE` | Text | `all-in-on-convex` |
 
-7. Repita o cadastro em **Preview**, com estes cuidados:
+7. Abra **Settings > Build > Build variables and secrets** e cadastre a
+   variável que o Vite embute no build (não é segredo):
 
-   - `VITE_CONVEX_URL`: use a URL de **desenvolvimento** do Convex (a que
-     está em `.env.local`), para teste nunca escrever nos dados reais.
-   - Rode `npm run segredos -- --preview` e use os valores dele:
-     `SESSION_SECRET` e `CONVEX_JWT_PRIVATE_KEY`/`KID` diferentes dos de
-     produção. `AUTH_USERNAME` e `AUTH_PASSWORD_HASH` podem ser os mesmos.
-   - `CONVEX_JWT_ISSUER`: o endereço de preview daquele ambiente.
-     `CONVEX_JWT_AUDIENCE`: `all-in-on-convex`.
+   | Nome | Tipo | Valor |
+   | --- | --- | --- |
+   | `VITE_CONVEX_URL` | Text | a Deployment URL de **produção** do Convex (`.convex.cloud`) |
 
-8. Variável nova ou alterada só vale em publicação nova. Depois de
-   cadastrar, abra **Deployments**, no item mais recente abra o menu
-   **⋯** e escolha **Retry deployment**. Espere ficar verde.
-9. Abra o endereço publicado, no formato `https://all-in-on.pages.dev`
-   (o painel mostra o endereço exato do projeto).
+   Ela precisa ficar aqui, e não em Variables and Secrets: no Workers Builds
+   só as variáveis de build chegam ao comando `npm run build`; as de runtime
+   ficam para o Worker em execução.
+8. Em **Deployments**, no item mais recente abra o menu **⋯** e escolha
+   **Retry deployment**. Espere ficar verde.
+9. Abra o endereço publicado, no formato
+   `https://all-in-on.SEU-SUBDOMINIO.workers.dev` (o painel mostra o endereço
+   exato do Worker). Use essa mesma origem, sem barra no fim, como
+   `CONVEX_JWT_ISSUER` no Worker, no `.env.local` e no Convex
+   (`npx convex env set CONVEX_JWT_ISSUER <origem>`).
 
 Ordem que importa: o JWKS público precisa estar publicado no site
-(`https://all-in-on.pages.dev/.well-known/jwks.json` abrindo no navegador)
-antes de o Convex validar passes de verdade. Se os dados não abrirem logo
-após publicar, confira esse endereço primeiro, depois rode
+(`https://all-in-on.SEU-SUBDOMINIO.workers.dev/.well-known/jwks.json` abrindo
+no navegador) antes de o Convex validar passes de verdade. Se os dados não
+abrirem logo após publicar, confira esse endereço primeiro, depois rode
 `npx convex deploy` de novo.
 
-A partir daí, cada envio para a `main` no GitHub publica o site
+A partir daí, cada envio para a `main` no GitHub publica o Worker
 automaticamente. Mudança em `convex/` continua pedindo o
-`npx convex deploy` da Parte 1.
+`npx convex deploy` da Parte 1. Variável nova ou alterada só vale em
+publicação nova: depois de cadastrar, faça outro **Retry deployment**.
+
+Se você criar branches além da `main`, o Workers Builds roda o comando de
+preview e os previews do Workers têm configuração própria (variáveis,
+segredos e chaves separados, nunca os de produção). Se não for usar previews,
+trabalhe só na `main`.
 
 ## Parte 4 — Conferência depois de publicar
 
@@ -205,8 +208,8 @@ pronta.
 
 ## Rodar localmente com login de verdade
 
-O `npm run dev` comum não executa as funções de `functions/`. Para testar
-o login igual ao publicado:
+O `npm run dev` comum não executa o Worker. Para testar o login igual ao
+publicado:
 
 1. Copie `.env.example` para `.env.local` e deixe nele só a linha
    `VITE_CONVEX_URL` com a URL de desenvolvimento do Convex (o
@@ -220,25 +223,30 @@ o login igual ao publicado:
    SESSION_SECRET=valor-aleatorio-de-teste
    ```
 
+   Para testar também o passe do Convex, acrescente as variáveis
+   `CONVEX_JWT_PRIVATE_KEY`, `CONVEX_JWT_KID`,
+   `CONVEX_JWT_ISSUER=http://localhost:8787` e `CONVEX_JWT_AUDIENCE`.
+
    `.dev.vars` e `.env.local` estão no `.gitignore`. Nunca force o envio
    deles para o GitHub.
-3. Gere o site e sirva com as funções:
+3. Gere o site e suba o Worker com os assets:
 
    ```bash
    npm run build
-   npx wrangler pages dev dist
+   npx wrangler dev
    ```
 
-4. Abra o endereço local que o comando mostrar e teste entrar, recarregar
-   e sair.
+4. Abra o endereço local que o comando mostrar (por padrão
+   `http://localhost:8787`) e teste entrar, recarregar e sair.
 
 ## Problemas comuns
 
 | Sintoma | Causa provável | Correção |
 | --- | --- | --- |
-| Login responde “não configurado” | Falta uma das três variáveis do servidor, ou ela foi cadastrada só em Preview | Cadastrar em Production e republicar (Parte 3, passos 6 e 8) |
+| Deploy falha com `Authentication error [code: 10000]` ou mostra `Executing user deploy command: npx wrangler pages deploy` | Worker com comando de deploy de Pages ou token sem permissão de Pages | Em Settings > Build, troque o Deploy command para `npx wrangler deploy` e remova `CLOUDFLARE_API_TOKEN` se o cadastrou à mão; o Workers Builds usa o token automático dele |
+| Login responde “não configurado” | Falta uma das três variáveis do servidor em Settings > Variables and Secrets | Cadastrar e repetir o deploy (Parte 3, passos 6 e 8) |
 | Senha certa não entra | Hash gerado de outra senha, ou valor colado com espaço/quebra de linha | Gerar o hash de novo e colar a linha inteira, sem espaços |
 | Entra, mas cai ao recarregar | `SESSION_SECRET` mudou entre publicações | Manter o mesmo valor; trocar só quando quiser derrubar os aparelhos |
-| Site abre, dados não carregam | `VITE_CONVEX_URL` errada, de desenvolvimento, ou terminada em `.convex.site` | Usar a Deployment URL de produção `.convex.cloud` e republicar |
+| Site abre, dados não carregam | `VITE_CONVEX_URL` errada, de desenvolvimento, terminada em `.convex.site` ou ausente nas variáveis de build | Usar a Deployment URL de produção `.convex.cloud` em Settings > Build > Build variables and secrets e repetir o deploy |
 | Mudou função do Convex e nada mudou no site | Backend não republicado | Rodar `npx convex deploy` |
-| Preview sem login | Variáveis cadastradas só em Production | Cadastrar também em Preview (Parte 3, passo 7) |
+| Preview sem login | Variáveis cadastradas só em Production; previews do Workers têm configuração própria | Se for usar previews, cadastrar variáveis e segredos de preview separadamente |
