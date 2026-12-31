@@ -1,4 +1,4 @@
-import { useMemo, useState, type DragEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { groupByStatus, KANBAN_STATUSES, type KanbanStatus } from "./model";
 import { STATUS_COLORS, type TaskLike } from "../tasks/model";
 import "./KanbanView.css";
@@ -29,6 +29,31 @@ export function KanbanView({ tasks, onMove, onOpen, onAdd }: KanbanViewProps) {
   const [dragId, setDragId] = useState<string | null>(null);
   const [overStatus, setOverStatus] = useState<KanbanStatus | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  // Mover colapsa o cartão na coluna de origem antes de sair: os vizinhos
+  // deslizam para cima em vez de pular de uma vez.
+  const [leaving, setLeaving] = useState<{ id: string; height: number; active: boolean } | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  function moveWithCollapse(id: string, status: KanbanStatus, index: number) {
+    const el = document.querySelector<HTMLElement>(`[data-kanban-card="${id}"]`);
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      onMove(id, status, index);
+      return;
+    }
+    // Duas fases: primeiro fixa a altura atual, no frame seguinte colapsa
+    // (height auto -> 0 não anima, pula de uma vez).
+    setLeaving({ id, height: el.offsetHeight, active: false });
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() =>
+        setLeaving((cur) => (cur?.id === id ? { ...cur, active: true } : cur)),
+      ),
+    );
+    timer.current = window.setTimeout(() => {
+      setLeaving(null);
+      onMove(id, status, index);
+    }, 290);
+  }
 
   function drop(event: DragEvent, status: KanbanStatus, index?: number) {
     event.preventDefault();
@@ -37,7 +62,7 @@ export function KanbanView({ tasks, onMove, onOpen, onAdd }: KanbanViewProps) {
     setOverStatus(null);
     if (!id) return;
     const target = index ?? columns[status].filter((t) => t.id !== id).length;
-    onMove(id, status, target);
+    moveWithCollapse(id, status, target);
   }
 
   return (
@@ -72,11 +97,15 @@ export function KanbanView({ tasks, onMove, onOpen, onAdd }: KanbanViewProps) {
                 return (
                   <article
                     key={task.id}
-                    className={`kanban-card${dragId === task.id ? " is-dragging" : ""}`}
+                    data-kanban-card={task.id}
+                    className={`kanban-card${dragId === task.id ? " is-dragging" : ""}${leaving?.id === task.id && leaving.active ? " is-leaving" : ""}`}
                     style={
-                      task.boardColor
-                        ? ({ "--stripe": task.boardColor } as React.CSSProperties)
-                        : undefined
+                      {
+                        ...(task.boardColor ? { "--stripe": task.boardColor } : {}),
+                        ...(leaving?.id === task.id
+                          ? { height: leaving.height }
+                          : {}),
+                      } as React.CSSProperties
                     }
                     draggable
                     onDragStart={(e) => {
@@ -120,7 +149,7 @@ export function KanbanView({ tasks, onMove, onOpen, onAdd }: KanbanViewProps) {
                         onChange={(e) => {
                           const next = e.target.value as KanbanStatus;
                           setAnnouncement(`${task.name} movida para ${next}.`);
-                          onMove(task.id, next, columns[next].length);
+                          moveWithCollapse(task.id, next, columns[next].length);
                         }}
                       >
                         {KANBAN_STATUSES.map((s) => (

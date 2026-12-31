@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { StatusSlab } from "../../shared/ui/StatusSlab";
 import {
   groupByBoard,
@@ -38,6 +39,30 @@ export function TodayView<T extends TaskLike>({
   onToggleDone,
   onOpen,
 }: TodayViewProps<T>) {
+  // Concluir colapsa a linha antes de sair: os vizinhos sobem deslizando,
+  // não pulam de uma vez (piscada/deslocamento brusco).
+  const [leaving, setLeaving] = useState<{ id: string; height: number; active: boolean } | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  function toggle(task: T) {
+    if (leaving) return;
+    const el = document.querySelector<HTMLElement>(`[data-today-task="${task.id}"]`);
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      onToggleDone(task);
+      return;
+    }
+    // Duas fases: fixa a altura atual, no frame seguinte colapsa.
+    setLeaving({ id: task.id, height: el.offsetHeight, active: false });
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() =>
+        setLeaving((cur) => (cur?.id === task.id ? { ...cur, active: true } : cur)),
+      ),
+    );
+    timer.current = window.setTimeout(() => {
+      setLeaving(null);
+      onToggleDone(task);
+    }, 290);
+  }
   const visible = selectTodayTasks(tasks, today);
   const grouped = groupByBoard(visible);
   const orderedBoards = [...boards].sort((a, b) => a.order - b.order);
@@ -87,15 +112,19 @@ export function TodayView<T extends TaskLike>({
                 return (
                   <li
                     key={task.id}
-                    className="today-task"
-                    style={{ borderLeftColor: color }}
+                    data-today-task={task.id}
+                    className={`today-task${leaving?.id === task.id && leaving.active ? " is-leaving" : ""}`}
+                    style={{
+                      borderLeftColor: color,
+                      ...(leaving?.id === task.id ? { height: leaving.height } : {}),
+                    }}
                   >
                     <button
                       type="button"
                       className="today-check"
                       aria-pressed={task.status === "Feito"}
                       aria-label={task.status === "Feito" ? `Reabrir “${task.name}”` : `Marcar “${task.name}” como concluída`}
-                      onClick={() => onToggleDone(task)}
+                      onClick={() => toggle(task)}
                     >
                       <span aria-hidden="true">{task.status === "Feito" ? "✓" : ""}</span>
                     </button>

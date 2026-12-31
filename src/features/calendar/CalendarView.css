@@ -20,14 +20,14 @@
   font-family: var(--font-title);
   font-size: var(--font-size-18);
   font-weight: var(--font-weight-semibold);
-  line-height: var(--line-height-tight);
+  line-height: 24px;
 }
 
 .calendar-title::first-letter { text-transform: uppercase; }
 
 .calendar-modes {
   display: inline-flex;
-  gap: 2px;
+  gap: 4px;
   padding: var(--space-1);
   border-radius: var(--radius-md);
   background: var(--color-surface-muted);
@@ -51,7 +51,14 @@
   padding: 0 var(--space-3);
 }
 
-.calendar-modes button.is-active {
+.calendar-modes button:hover,
+.calendar-nav button:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.calendar-modes button.is-active,
+.calendar-modes button.is-active:hover {
   color: var(--color-text);
   background: var(--color-surface);
   box-shadow: var(--shadow-sm);
@@ -70,7 +77,8 @@
   justify-content: center;
   width: var(--touch-target);
   padding: 0;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
   background: var(--color-surface);
 }
 
@@ -90,6 +98,9 @@
   stroke-linejoin: round;
 }
 
+.calendar-modes button:active, .calendar-nav button:active { background: var(--color-surface-hover); }
+.calendar-modes button.is-active:active { background: var(--color-surface); }
+
 .calendar button:focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
@@ -103,6 +114,7 @@
 
 .calendar-weekdays span {
   padding: var(--space-1) 0 var(--space-2);
+  line-height: 16px;
   color: var(--color-text-muted);
   font-size: var(--font-size-11);
   font-weight: var(--font-weight-semibold);
@@ -116,6 +128,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .calendar-month__day {
@@ -131,7 +144,7 @@
 .calendar-month__day:first-child { border-left: 0; }
 .calendar-month__day.is-weekend { background: var(--color-surface-muted); }
 .calendar-month__day.is-outside .calendar-day-number { color: var(--color-text-faint); }
-.calendar-month__day.is-selected { box-shadow: inset 0 0 0 2px var(--color-action-soft); }
+.calendar-month__day.is-selected { background: var(--color-action-soft); box-shadow: inset 0 0 0 2px var(--color-action); }
 .calendar-month__day.is-today { box-shadow: inset 0 0 0 2px var(--color-action); }
 
 .calendar-month__day-head,
@@ -186,7 +199,7 @@
   gap: var(--space-1);
   min-width: 0;
   min-height: 2rem;
-  padding: 2px var(--space-2);
+  padding: 4px var(--space-2);
   overflow: hidden;
   border: 0;
   border-radius: var(--radius-sm);
@@ -195,7 +208,7 @@
   font: inherit;
   font-size: var(--font-size-12);
   font-weight: var(--font-weight-semibold);
-  line-height: 1.35;
+  line-height: 16px;
   text-align: left;
   cursor: pointer;
 }
@@ -215,7 +228,7 @@
 .calendar-more {
   justify-self: start;
   min-height: 2rem;
-  padding: 2px var(--space-2);
+  padding: 4px var(--space-2);
   border: 0;
   border-radius: var(--radius-sm);
   color: var(--color-text);
@@ -243,12 +256,13 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
   cursor: pointer;
   scroll-snap-align: start;
 }
 
 .calendar-week__day.is-weekend { background: var(--color-surface-muted); }
-.calendar-week__day.is-selected { box-shadow: inset 0 0 0 2px var(--color-action-soft); }
+.calendar-week__day.is-selected { border-color: var(--color-action); background: var(--color-action-soft); box-shadow: inset 0 0 0 1px var(--color-action); }
 .calendar-week__day.is-today { border-color: var(--color-action); box-shadow: inset 0 0 0 1px var(--color-action); }
 
 .calendar-week__head > span:first-child {
@@ -267,6 +281,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .calendar-day__slot {
@@ -330,12 +345,12 @@
   .calendar-today-label { display: none; }
 
   /* No celular, evento do mês vira barra colorida: sem texto cortado. */
-  .calendar-month__events { gap: 3px; margin-top: 2px; }
+  .calendar-month__events { gap: 4px; margin-top: 4px; }
   .calendar-event--month {
     height: 24px;
     min-height: 24px;
     padding: 0;
-    border-radius: 3px;
+    border-radius: var(--radius-sm);
     font-size: 0;
     background: linear-gradient(to bottom, transparent 9px, var(--calendar-event-color) 9px, var(--calendar-event-color) 15px, transparent 15px);
   }
@@ -354,4 +369,20 @@
 
 @media (prefers-reduced-motion: reduce) {
   .calendar * { transition-duration: 0.01ms !important; }
+}
+
+/* Altura fixa do mês: navegar não muda a altura da grade (sem salto
+   do conteúdo abaixo nem piscada entre meses de 5 e 6 semanas).
+   As semanas dividem a altura: mês de 5 semanas não deixa faixa vazia
+   dentro da borda. */
+.calendar-month { display: flex; flex-direction: column; height: calc(6 * 6.5rem + 28px); }
+.calendar-month__week { flex: 1 1 0; min-height: 0; }
+.calendar-month__day { height: 100%; overflow: hidden; }
+@media (max-width: 640px) {
+  .calendar-month { height: calc(6 * 5.25rem + 28px); }
+}
+
+/* Evento encosta na borda da célula: anel para dentro, nunca cortado. */
+.calendar .calendar-event:focus-visible, .calendar .calendar-more:focus-visible {
+  outline-offset: -3px;
 }

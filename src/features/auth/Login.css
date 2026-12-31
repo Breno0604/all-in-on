@@ -95,8 +95,7 @@
 
 .login__field input:focus-visible {
   outline: 3px solid var(--color-focus);
-  outline-offset: 1px;
-  border-color: var(--color-focus);
+  outline-offset: 2px;
 }
 
 .login__field input[aria-invalid="true"] {

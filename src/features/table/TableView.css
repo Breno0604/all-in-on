@@ -2,19 +2,20 @@
 
 .table-view { min-width: 0; font-family: var(--font-body); color: var(--color-text); }
 .table-view__group { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); }
-.table-view__group h2 { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-title); font-size: var(--font-size-18); line-height: 1.2; }
+.table-view__group h2 { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-title); font-size: var(--font-size-18); line-height: 24px; }
 .table-view__count { flex: 0 0 auto; color: var(--color-text-muted); font-size: var(--font-size-12); white-space: nowrap; }
-.table-view__battery { display: flex; width: 180px; max-width: 40vw; height: 14px; margin-left: auto; overflow: hidden; border-radius: var(--radius-sm); background: var(--color-surface-muted); }
+.table-view__battery { display: flex; width: 180px; max-width: 40vw; height: 16px; margin-left: auto; overflow: hidden; border-radius: var(--radius-sm); background: var(--color-surface-muted); }
 .table-view__battery i { display: block; height: 100%; }
 .table-view__battery .is-done { background: var(--color-status-done); }
 .table-view__battery .is-doing { background: var(--color-status-doing); }
 .table-view__battery .is-todo { background: var(--color-status-todo); }
 .table-view__error { margin: 0 0 var(--space-2); color: var(--color-danger-text); font-size: var(--font-size-13); }
-.table-view__scroll { overflow-x: auto; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
+.table-view__scroll { overflow-x: auto; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); box-shadow: var(--shadow-sm); }
 .table-view__table { width: 100%; min-width: 640px; border-collapse: separate; border-spacing: 0; font-size: var(--font-size-14); }
 .table-view__table th,
 .table-view__table td { height: 44px; padding: 0 var(--space-3); border-right: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: middle; white-space: nowrap; }
 .table-view__table th { background: var(--color-surface-muted); color: var(--color-text); font-size: var(--font-size-12); font-weight: var(--font-weight-medium); }
+.table-view__table td, .table-view__table th { transition: background-color 120ms ease; }
 .table-view__table tbody tr:hover td { background: var(--color-surface-hover); }
 .table-view__table .is-sticky { position: sticky; left: 0; z-index: 2; min-width: 180px; max-width: 280px; background: var(--color-surface); }
 .table-view__table th.is-sticky { z-index: 3; background: var(--color-surface-muted); }
@@ -61,8 +62,15 @@
   .table-view__battery { width: 110px; }
 }
 
-.table-view__dot { width: 12px; height: 12px; flex: 0 0 12px; border-radius: 3px; }
+.table-view__dot { width: 12px; height: 12px; flex: 0 0 12px; border-radius: var(--radius-sm); }
 .table-view__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .table-view__table tbody th.is-sticky { background: var(--color-surface); font-weight: var(--font-weight-medium); }
 .table-view__table tbody tr:hover th.is-sticky { background: var(--color-surface-hover); }
 .table-view__confirm-delete { color: var(--color-danger-text) !important; font-size: var(--font-size-12) !important; font-weight: var(--font-weight-bold); }
+
+/* Colunas com largura fixa: abrir o editor ou salvar valor longo não
+   redistribui as colunas nem desloca as células vizinhas. */
+.table-view__table { table-layout: fixed; }
+.table-view__table th:nth-child(n + 5):not(.is-add) { width: 160px; }
+.table-view__table td { overflow: hidden; text-overflow: ellipsis; }
+.table-view__table td input, .table-view__table td select { width: 100%; min-width: 0; box-sizing: border-box; }

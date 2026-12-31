@@ -41,8 +41,16 @@
   gap: var(--space-1);
   border-radius: var(--radius-md);
 }
+.boards-row, .boards-row__action { transition: background-color 120ms ease, color 120ms ease; }
 .boards-row:hover {
   background: var(--color-surface-hover);
+}
+.boards-row:active {
+  background: var(--color-surface-hover);
+}
+.boards-row--selected:hover,
+.boards-row--selected:active {
+  background: var(--color-action-soft);
 }
 .boards-row--selected {
   background: var(--color-action-soft);
@@ -56,6 +64,7 @@
   min-height: var(--touch-target);
   padding: 0 var(--space-3);
   border: 0;
+  border-radius: var(--radius-md);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -67,6 +76,8 @@
 .boards-row__dot {
   width: 0.75rem;
   height: 0.75rem;
+  /* Centrado no slot de 18px do ícone da navegação: mesma coluna de texto. */
+  margin-inline: 3px;
   flex: 0 0 auto;
   border-radius: var(--radius-sm);
 }
@@ -78,8 +89,9 @@
   white-space: nowrap;
 }
 .boards-row__count {
-  min-width: 1.625rem;
-  padding: 0.125rem var(--space-2);
+  min-width: 1.75rem;
+  padding: 0.25rem var(--space-2);
+  line-height: 12px;
   border-radius: var(--radius-pill);
   background: var(--color-surface-muted);
   color: var(--color-text-muted);
@@ -116,7 +128,7 @@
 .boards-row__action:focus-visible,
 .boards-swatch input:focus-visible + .boards-swatch__dot {
   outline: 3px solid var(--color-focus);
-  outline-offset: 2px;
+  outline-offset: 5px;
 }
 .boards-form {
   color: var(--color-text);

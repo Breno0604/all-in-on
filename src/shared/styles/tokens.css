@@ -9,8 +9,8 @@
 
   /* Typography */
   --font-body:
-    "Figtree", Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-title: "Poppins", "Figtree", Roboto, system-ui, sans-serif;
+    "Figtree", "Figtree Fallback", Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-title: "Poppins", "Poppins Fallback", "Figtree", "Figtree Fallback", Roboto, system-ui, sans-serif;
   --font-size-11: 0.6875rem;
   --font-size-12: 0.75rem;
   --font-size-13: 0.8125rem;
@@ -82,6 +82,7 @@
   --radius-sm: 0.25rem;
   --radius-md: 0.5rem;
   --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
   --radius-pill: 999px;
   --shadow-sm: 0 1px 2px rgb(50 51 56 / 8%);
   --shadow-md: 0 4px 12px rgb(50 51 56 / 12%);
@@ -90,7 +91,7 @@
   /* Interaction */
   --touch-target: 2.75rem;
   --transition-fast: 150ms ease;
-  --transition-panel: 240ms cubic-bezier(0.2, 0, 0, 1);
+  --transition-panel: 300ms cubic-bezier(0.45, 0, 0.25, 1);
 }
 
 :root[data-theme="dark"],
@@ -108,14 +109,14 @@
   --color-border-strong: #8a8a8a;
 
   --color-action: #0073ea;
-  --color-action-hover: #1a84ef;
-  --color-action-active: #0060b9;
+  --color-action-hover: #0060b9;
+  --color-action-active: #0052a3;
   --color-action-soft: #1d3550;
   --color-focus: #6db3ff;
   --color-action-text: #6db3ff;
 
-  --color-danger: #e0526e;
-  --color-danger-hover: #eb7188;
+  --color-danger: #c7354d;
+  --color-danger-hover: #a92b40;
   --color-danger-soft: #4a1f2a;
   --color-danger-text: #ffa4b5;
   --color-warning-text: #ffc46b;
@@ -141,13 +142,13 @@
     --color-text-faint: #a3a3a3;
     --color-border: #666666;
     --color-border-strong: #8a8a8a;
-    --color-action-hover: #1a84ef;
+    --color-action-hover: #0060b9;
     --color-action-active: #0060b9;
     --color-action-soft: #1d3550;
     --color-focus: #6db3ff;
   --color-action-text: #6db3ff;
-    --color-danger: #e0526e;
-    --color-danger-hover: #eb7188;
+    --color-danger: #c7354d;
+    --color-danger-hover: #a92b40;
     --color-danger-soft: #4a1f2a;
   --color-danger-text: #ffa4b5;
   --color-warning-text: #ffc46b;
@@ -185,17 +186,13 @@
   transition:
     background-color var(--transition-fast),
     border-color var(--transition-fast),
-    color var(--transition-fast),
-    transform 100ms ease;
+    color var(--transition-fast);
 }
 
 .ui-button:hover:not(:disabled) {
   background: var(--color-surface-hover);
 }
 
-.ui-button:active:not(:disabled) {
-  transform: scale(0.985);
-}
 
 .ui-button:focus-visible {
   outline: 3px solid var(--color-focus);
@@ -236,6 +233,16 @@
 
 .ui-button--danger:hover:not(:disabled) {
   background: var(--color-danger-hover);
+}
+
+.ui-button--secondary:active:not(:disabled),
+.ui-button--ghost:active:not(:disabled) {
+  background: var(--color-surface-muted);
+}
+
+.ui-button--danger:active:not(:disabled) {
+  background: var(--color-danger-hover);
+  box-shadow: inset 0 0 0 2px rgb(0 0 0 / 18%);
 }
 
 .ui-button--small {

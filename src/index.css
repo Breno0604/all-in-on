@@ -5,7 +5,34 @@
 @import "@fontsource/poppins/latin-600.css";
 @import "@fontsource/poppins/latin-700.css";
 
+/* Reserva com métrica ajustada: enquanto a Figtree/Poppins não chega,
+   o texto ocupa quase o mesmo espaço e não salta na troca. */
+@font-face {
+  font-family: "Figtree Fallback";
+  src: local("Roboto"), local("Arial"), local("DejaVu Sans");
+  size-adjust: 96%;
+  ascent-override: 95%;
+  descent-override: 25%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Poppins Fallback";
+  src: local("Roboto"), local("Arial"), local("DejaVu Sans");
+  size-adjust: 102%;
+  ascent-override: 105%;
+  descent-override: 35%;
+  line-gap-override: 0%;
+}
+
 * { box-sizing: border-box; }
+html { scrollbar-gutter: stable; }
 html, body { margin: 0; padding: 0; }
-body { font-family: var(--font-body, system-ui, sans-serif); }
+/* Fundo já no html/body: nenhuma pintura branca entre o HTML e o app.
+   O script do index.html põe a cor exata do tema salvo antes disto. */
+html { background: #f6f7fb; }
+html[data-theme="dark"] { background: #121212; }
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) { background: #121212; }
+}
+body { background: inherit; font-family: var(--font-body, system-ui, sans-serif); }
 button { color: inherit; font: inherit; }

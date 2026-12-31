@@ -11,6 +11,11 @@
     <meta name="apple-mobile-web-app-title" content="All-in-on" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>All-in-on</title>
+    <!-- Tema antes da primeira pintura: sem isto a tela nasce branca e
+         troca para dark (ou o contrário) quando o React monta. O hash
+         deste script está liberado no CSP em public/_headers; se mudar
+         o script, recalcule o sha256. -->
+    <script>(()=>{try{var t=localStorage.getItem("allinon-theme");if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";var d=document.documentElement;d.dataset.theme=t;d.style.colorScheme=t;d.style.backgroundColor=t==="dark"?"#121212":"#f6f7fb";}catch(e){}})();</script>
   </head>
   <body>
     <div id="root"></div>

@@ -41,6 +41,11 @@
 @keyframes task-inspector-in {
   from { transform: translateX(32px); opacity: 0; }
 }
+.task-inspector-layer.closing { pointer-events: none; }
+.task-inspector-layer.closing .task-inspector-scrim { animation: task-inspector-fade-out 180ms ease-in forwards; }
+.task-inspector-layer.closing .task-inspector { animation: task-inspector-out 180ms ease-in forwards; }
+@keyframes task-inspector-fade-out { to { opacity: 0; } }
+@keyframes task-inspector-out { to { transform: translateX(32px); opacity: 0; } }
 
 .task-inspector-head {
   display: flex;
@@ -79,7 +84,7 @@
   width: 10px;
   height: 10px;
   flex: 0 0 10px;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
 }
 
 .task-inspector-close {
@@ -90,7 +95,7 @@
   height: var(--touch-target);
   flex: 0 0 var(--touch-target);
   padding: 0;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-text);
@@ -115,6 +120,7 @@
   align-content: start;
   gap: var(--space-4);
   overflow-y: auto;
+  scrollbar-gutter: stable;
   overscroll-behavior: contain;
   padding: var(--space-4);
 }
@@ -162,6 +168,27 @@
   border-color: transparent !important;
   font-weight: var(--font-weight-semibold);
   text-align: center;
+}
+
+/* Prioridade com o mesmo preenchimento suave das pílulas (Hoje/Kanban). */
+.task-inspector-field select.task-inspector-priority {
+  font-weight: var(--font-weight-semibold);
+  text-align: center;
+}
+.task-inspector-field select.task-inspector-priority--alta {
+  border-color: transparent;
+  background: var(--color-danger-soft);
+  color: var(--color-danger-text);
+}
+.task-inspector-field select.task-inspector-priority--media {
+  border-color: transparent;
+  background: var(--color-warning-soft);
+  color: var(--color-warning-text);
+}
+.task-inspector-field select.task-inspector-priority--baixa {
+  border-color: transparent;
+  background: var(--color-success-soft);
+  color: var(--color-success-text);
 }
 
 .task-inspector-due {

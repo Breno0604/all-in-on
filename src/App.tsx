@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
+import { Suspense, lazy, startTransition, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { Button } from "./shared/ui/Button";
 import { ViewErrorBoundary } from "./shared/ui/ViewErrorBoundary";
 import { Login } from "./features/auth/Login";
@@ -60,9 +60,28 @@ function localToday(): string {
 }
 
 function initialTheme(): Theme {
+  // O script no index.html já aplicou o tema antes da primeira pintura;
+  // o React só continua dele, sem trocar a cor da tela ao montar.
+  const applied = document.documentElement.dataset.theme;
+  if (applied === "dark" || applied === "light") return applied;
   const saved = localStorage.getItem("allinon-theme");
   if (saved === "dark" || saved === "light") return saved;
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+/** Texto de espera que só aparece se a espera passar de 300ms:
+ *  carregamento rápido não pisca "Carregando…" na tela. */
+function DelayedLoading({ className, children }: { className: string; children: string }) {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const id = globalThis.setTimeout(() => setShow(true), 300);
+    return () => globalThis.clearTimeout(id);
+  }, []);
+  return (
+    <p className={className} role="status" aria-hidden={!show || undefined}>
+      {show ? children : "\u00a0"}
+    </p>
+  );
 }
 
 function AppShell() {
@@ -75,6 +94,7 @@ function AppShell() {
   const [boardId, setBoardId] = useState<string | undefined>(undefined);
   const [query, setQuery] = useState("");
   const [sheet, setSheet] = useState<{ boardId: string; status: TaskStatus } | null>(null);
+  const [sheetClosing, setSheetClosing] = useState(false);
   const [draftName, setDraftName] = useState("");
   const [draftDue, setDraftDue] = useState(localToday());
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -85,15 +105,38 @@ function AppShell() {
   const menuBtnRef = useRef<HTMLButtonElement>(null);
   const modalRef = useRef<HTMLDivElement>(null);
   const wasSidebarOpen = useRef(false);
+  // Folha sai animada antes de desmontar (sem sumir de repente).
+  const closeSheet = () => {
+    setSheetClosing(true);
+    globalThis.setTimeout(() => { setSheet(null); setSheetClosing(false); }, 190);
+  };
+
+  // Pré-carrega as visões preguiçosas no tempo ocioso: a primeira troca
+  // não mostra tela vazia esperando o chunk baixar.
+  useEffect(() => {
+    const preload = () => {
+      for (const load of Object.values(VIEW_LOADERS)) void load?.();
+      void loadTaskInspector();
+    };
+    if ("requestIdleCallback" in window) {
+      const id = window.requestIdleCallback(preload, { timeout: 2000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = globalThis.setTimeout(preload, 800);
+    return () => globalThis.clearTimeout(id);
+  }, []);
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
+    const root = document.documentElement;
+    root.dataset.theme = theme;
+    root.style.colorScheme = theme;
+    root.style.backgroundColor = theme === "dark" ? "#121212" : "#f6f7fb";
     localStorage.setItem("allinon-theme", theme);
   }, [theme]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") { setSidebarOpen(false); setSheet(null); }
+      if (e.key === "Escape") { setSidebarOpen(false); closeSheet(); }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -165,6 +208,7 @@ function AppShell() {
   function openSheet(boardId: string, status: TaskStatus) {
     setDraftName("");
     setDraftDue(localToday());
+    setSheetClosing(false);
     setSheet({ boardId, status });
   }
 
@@ -173,7 +217,7 @@ function AppShell() {
     if (!name || !sheet) return;
     data.createTask({ boardId: sheet.boardId, name, status: sheet.status,
       dueDate: draftDue || undefined });
-    setDraftName(""); setSheet(null);
+    setDraftName(""); closeSheet();
   }
 
   function inspectorUpdate(task: Task, patch: TaskInspectorPatch) {
@@ -188,7 +232,12 @@ function AppShell() {
           onMouseEnter={() => void VIEW_LOADERS[v.id]?.()}
           onFocus={() => void VIEW_LOADERS[v.id]?.()}
           onPointerDown={() => void VIEW_LOADERS[v.id]?.()}
-          onClick={() => { setView(v.id); setSidebarOpen(false); }}>
+          onClick={() => {
+            // Transição: a visão atual fica na tela até a próxima estar
+            // pronta, sem frame vazio nem fallback piscando.
+            startTransition(() => setView(v.id));
+            setSidebarOpen(false);
+          }}>
           <Icon path={v.path} /><span>{v.label}</span>
         </button>
       ))}
@@ -244,7 +293,9 @@ function AppShell() {
     );
   }
 
-  if (auth === "checking") return <main className="gate" role="status">Carregando…</main>;
+  if (auth === "checking") return (
+    <main className="gate"><DelayedLoading className="gate-text">Carregando…</DelayedLoading></main>
+  );
   if (auth === "out") return <Login onSuccess={markAuthenticated} />;
 
   const title = VIEWS.find((v) => v.id === view)?.label ?? "Hoje";
@@ -294,11 +345,18 @@ function AppShell() {
             +<span>Nova tarefa</span>
           </Button>
         </header>
-        <main className="content" key={view}>
-          {data.loading ? <p className="empty" role="status">Carregando seus dados…</p> : null}
+        <main className="content">
+          {data.loading ? <DelayedLoading className="empty data-loading">Carregando seus dados…</DelayedLoading> : null}
           {data.error ? <p className="empty" role="alert">{data.error}</p> : null}
-          <ViewErrorBoundary key={view} label="esta visão">
-            <Suspense fallback={<p className="view-loading" role="status">Carregando visão…</p>}>
+          <ViewErrorBoundary resetKey={view} label="esta visão">
+            <Suspense fallback={(
+              <div className="view-loading" role="status" aria-label="Carregando visão">
+                <span className="view-loading-text">Carregando visão…</span>
+                <span className="skeleton-line" aria-hidden="true" />
+                <span className="skeleton-line short" aria-hidden="true" />
+                <span className="skeleton-line" aria-hidden="true" />
+              </div>
+            )}>
               {renderView()}
             </Suspense>
           </ViewErrorBoundary>
@@ -320,7 +378,7 @@ function AppShell() {
       ) : null}
 
       {sheet ? (
-        <div ref={modalRef} className="modal" role="dialog" aria-modal="true" aria-labelledby="nova-tarefa-titulo"
+        <div ref={modalRef} className={`modal${sheetClosing ? " closing" : ""}`} role="dialog" aria-modal="true" aria-labelledby="nova-tarefa-titulo"
           onKeyDown={(e) => {
             if (e.key !== "Tab" || !modalRef.current) return;
             const focusable = [...modalRef.current.querySelectorAll<HTMLElement>(
@@ -330,7 +388,7 @@ function AppShell() {
             if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
             else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
           }}>
-          <div className="scrim" aria-hidden="true" onClick={() => setSheet(null)} />
+          <div className="scrim" aria-hidden="true" onClick={closeSheet} />
           <form className="sheet" onSubmit={(e) => { e.preventDefault(); addTask(); }}>
             <h2 id="nova-tarefa-titulo">Nova tarefa</h2>
             <label>Nome<input autoFocus value={draftName} maxLength={160}

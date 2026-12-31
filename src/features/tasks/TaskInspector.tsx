@@ -59,6 +59,7 @@ function TaskInspectorPanel<T extends InspectorTask>({
   const cancelDeleteRef = useRef<HTMLButtonElement>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [closing, setClosing] = useState(false);
   const [notes, setNotes] = useState(task.notes ?? "");
 
   useEffect(() => {
@@ -105,9 +106,11 @@ function TaskInspectorPanel<T extends InspectorTask>({
   // Fechar por qualquer caminho (Esc, fundo, botão) salva a nota digitada:
   // sem isso, Esc com o foco na nota perdia o texto sem aviso.
   const close = useCallback(() => {
+    if (closing) return;
     saveNotes();
-    onClose();
-  }, [saveNotes, onClose]);
+    setClosing(true); // saída animada; desmonta ao fim (sem sumir de repente)
+    window.setTimeout(onClose, 190);
+  }, [closing, saveNotes, onClose]);
 
   // Esc fecha mesmo com o foco fora do painel (ex.: após clicar numa área
   // não focável dele, o foco cai no body e o onKeyDown do aside não recebe).
@@ -144,7 +147,7 @@ function TaskInspectorPanel<T extends InspectorTask>({
   };
 
   return (
-    <div className="task-inspector-layer">
+    <div className={`task-inspector-layer${closing ? " closing" : ""}`}>
       <div
         className="task-inspector-scrim"
         aria-hidden="true"
@@ -215,6 +218,15 @@ function TaskInspectorPanel<T extends InspectorTask>({
             <label htmlFor={`${titleId}-priority`}>Prioridade</label>
             <select
               id={`${titleId}-priority`}
+              className={`task-inspector-priority task-inspector-priority--${
+                task.priority === "Alta"
+                  ? "alta"
+                  : task.priority === "Média"
+                    ? "media"
+                    : task.priority === "Baixa"
+                      ? "baixa"
+                      : "sem"
+              }`}
               value={task.priority ?? ""}
               disabled={busy}
               onChange={(event) =>

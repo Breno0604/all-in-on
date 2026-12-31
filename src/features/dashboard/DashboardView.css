@@ -27,12 +27,13 @@
   font-family: var(--font-title);
   font-size: 2rem;
   font-weight: var(--font-weight-bold);
-  line-height: 1.1;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 
 .dashboard-card__label {
   font-size: var(--font-size-12);
+  line-height: 16px;
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-muted);
 }
@@ -48,8 +49,7 @@
 
 .dashboard-battery__bar {
   display: flex;
-  gap: 2px;
-  height: 14px;
+  height: 16px;
   overflow: hidden;
   border-radius: var(--radius-sm);
   background: var(--color-surface-muted);
@@ -117,6 +117,7 @@
   border-inline-start: 6px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .dashboard-board__head {
