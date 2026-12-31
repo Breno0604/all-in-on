@@ -2,6 +2,9 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 import { useMutation, useQuery } from "convex/react";
 import { anyApi } from "convex/server";
 import { isConvexEnabled } from "./convex";
+// TEMPORÁRIO: dados fictícios de dezembro/2026, só no motor local.
+// Remoção: ver instruções no topo de demoData.ts.
+import { createDemoData } from "./demoData";
 import {
   toggleDone,
   withStatus,
@@ -20,8 +23,10 @@ import type {
  *
  * Com `VITE_CONVEX_URL` no build: queries/mutations do Convex via `anyApi`
  * (sem depender de `convex/_generated`, que só existe após `npx convex dev`
- * na conta do Breno). Sem a variável: estado local em memória, nasce vazio,
- * mesma semântica — desenvolvimento e testes nunca quebram.
+ * na conta do Breno). Sem a variável: estado local em memória, mesma
+ * semântica — desenvolvimento e testes nunca quebram. Temporariamente o
+ * motor local nasce com os dados fictícios de `demoData.ts` (dezembro/2026)
+ * para refinar o visual; o Convex nunca recebe esses dados.
  *
  * As visões não sabem qual motor está ativo; só recebem dados e ações.
  */
@@ -229,8 +234,10 @@ function useConvexAppData(): AppData {
 /* ---------- motor local (fallback sem Convex) ---------- */
 
 function useLocalAppData(): AppData {
-  const [boards, setBoards] = useState<Board[]>([]);
-  const [tasks, setTasks] = useState<Task[]>([]);
+  // TEMPORÁRIO (demoData.ts): nasce com dezembro/2026 fictício.
+  // Para remover, voltar para useState<Board[]>([]) / useState<Task[]>([]).
+  const [boards, setBoards] = useState<Board[]>(() => createDemoData().boards);
+  const [tasks, setTasks] = useState<Task[]>(() => createDemoData().tasks);
   const [columns, setColumns] = useState<CustomColumn[]>([]);
   const [values, setValues] = useState<ValuesMap>({});
 
