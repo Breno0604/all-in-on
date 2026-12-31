@@ -145,3 +145,14 @@
   width: 100%;
   margin-top: var(--space-2);
 }
+
+/* Mobile compacto: gutter e internos 8px, sem colar. */
+@media (max-width: 640px) {
+  .login { padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); }
+  .login__card { padding: 16px 8px; }
+  .login__form { gap: 8px; margin-top: 16px; }
+  .login__field { gap: 4px; }
+  .login__field input, .login__toggle { padding: 0 8px; }
+  .login__password { gap: 4px; }
+  .login__error { padding: 8px; }
+}

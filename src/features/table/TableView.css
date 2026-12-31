@@ -119,8 +119,8 @@
 
 @media (max-width: 640px) {
   .table-view { box-shadow: 0 1px 3px rgb(41 47 76 / 6%); }
-  .table-view__group { padding: 12px 16px 8px; }
-  .table-view__battery { width: 64px; }
+  .table-view__group { gap: 4px; padding: 8px 8px 4px; }
+  .table-view__battery { width: 56px; }
   /* Só Nome + Status no celular: prazo, prioridade, colunas próprias e o
      "+" ficam no desktop/inspetor. Antes as próprias vazavam cortadas e
      espremiam o Nome a 0px; agora a tabela cabe exata, sem rolagem. */
@@ -128,11 +128,21 @@
   .table-view__table { min-width: 0; width: 100%; }
   .table-view__table th:nth-child(n + 3),
   .table-view__table td:nth-child(n + 3) { display: none; }
-  .table-view__table th, .table-view__table td { height: 56px; }
+  .table-view__table th, .table-view__table td { height: 48px; padding: 0 4px; }
   .table-view__table thead th { height: 32px; }
   .table-view__table .is-sticky { min-width: 0; box-shadow: none; }
-  .table-view__table th:nth-child(2) { width: 96px; }
-  .table-view__status { height: 56px; min-width: 0; }
+  .table-view__table th:nth-child(2) { width: 80px; }
+  .table-view__table thead th.is-sticky { padding-left: 8px; }
+  .table-view__name button { padding: 0 4px 0 8px; }
+  .table-view__status { height: 48px; min-width: 0; }
+  .table-view__add { padding: 4px 8px; }
   .table-view__table input, .table-view__table select { font-size: 16px; }
-  .table-view__new-column { margin: 8px 16px; padding: 12px; }
+  .table-view__new-column { gap: 8px; margin: 8px; padding: 8px; }
+}
+
+@media (max-width: 640px) {
+  .table-view__table thead th.is-sticky { padding-left: 8px; }
+  .table-view__name button { padding: 0 8px; }
+  .table-view__add { padding: 8px; }
+  .table-view__error { margin: 0 8px 8px; }
 }

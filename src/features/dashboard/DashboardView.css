@@ -342,3 +342,21 @@
   .dashboard-export { gap: 12px; }
   .dashboard-export .ui-button { flex-basis: 100%; }
 }
+
+/* Mobile compacto (etapa 1C): mínimo sem colar — 8px internos. */
+@media (max-width: 640px) {
+  .dashboard { gap: 8px; }
+  .dashboard-cards { gap: 8px; }
+  .dashboard .ui-panel { border-radius: 8px; }
+  .dashboard .ui-panel__header { padding: 8px 8px 0; }
+  .dashboard .ui-panel__body { padding: 8px; }
+  .dashboard .dashboard-card .ui-panel__body { padding: 8px; }
+  .dashboard-battery { gap: 8px; }
+  .dashboard-battery__legend { gap: 4px 8px; }
+  .dashboard-battery__legend li { gap: 4px; }
+  .dashboard-boards { gap: 8px; }
+  .dashboard-board { gap: 8px; padding: 8px; border-radius: 8px; }
+  .dashboard-board__head { gap: 8px; }
+  .dashboard-empty { margin: 0; padding: 16px 8px; border-radius: 8px; }
+  .dashboard-export { gap: 8px; }
+}

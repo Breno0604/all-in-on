@@ -630,11 +630,11 @@
 .calendar-day__empty span { font-size: 13px; line-height: 16px; }
 
 @media (max-width: 640px) {
-  .calendar { gap: 12px; }
+  .calendar { gap: 8px; }
   .calendar-header {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 8px 8px;
-    padding: 12px;
+    padding: 8px;
   }
   .calendar-header > div:first-child { min-width: 0; }
   .calendar-title {
@@ -655,7 +655,7 @@
     min-height: 44px;
     padding: 0 8px;
   }
-  .calendar-legend { gap: 8px 12px; padding: 0 12px; }
+  .calendar-legend { gap: 8px; padding: 0 8px; }
 
   .calendar-month { height: calc(2px + 33px + 6 * 100px); }
   .calendar-month__day { padding: 4px; }
@@ -680,12 +680,49 @@
   }
 
   .calendar-week { grid-auto-columns: min(76vw, 288px); }
-  .calendar-week__day { min-height: 340px; padding: 12px; }
+  .calendar-week__day { min-height: 340px; padding: 8px; }
   .calendar-day__slot {
     grid-template-columns: 52px minmax(0, 1fr);
-    gap: 12px;
-    padding: 8px 12px;
+    gap: 8px;
+    padding: 8px;
   }
   .calendar-day__slot time { font-size: 12px; }
-  .calendar-day__empty { min-height: 160px; margin: 16px; padding: 16px; }
+  .calendar-day__empty { min-height: 160px; margin: 8px; padding: 12px 8px; }
+}
+
+/* Mobile compacto (etapa 1C): mínimo sem colar — 8px internos. */
+@media (max-width: 640px) {
+  .calendar { gap: 8px; }
+  .calendar-header { gap: 8px; padding: 8px; border-radius: 8px; }
+  .calendar-nav { gap: 4px; }
+  .calendar-nav .calendar-nav__today { min-width: 52px; padding: 0 8px; }
+  .calendar-modes { padding: 4px; }
+  .calendar-modes button { padding: 0 4px; }
+  .calendar-legend { gap: 4px 8px; padding: 0 8px; }
+  .calendar-month, .calendar-week, .calendar-day { border-radius: 8px; }
+  .calendar-month__day { padding: 4px; }
+  .calendar-month__events { gap: 4px; margin-top: 4px; }
+  .calendar-week { grid-auto-columns: min(calc(100% - 16px), 320px); scroll-padding-inline: 0; }
+  .calendar-week__day { padding: 8px; }
+  .calendar-week__events { gap: 4px; margin-top: 8px; }
+  .calendar-event--week { padding: 8px; }
+  .calendar-day { padding: 4px 0; }
+  .calendar-day__slot { grid-template-columns: 44px minmax(0, 1fr); gap: 8px; padding: 8px; }
+  .calendar-event--day { padding: 8px; }
+  .calendar-day__empty { margin: 8px; padding: 16px 8px; }
+}
+
+/* Correção final mobile: botão do dia com toque 44 sem quebrar a grade.
+   Célula 112px: 1 borda + 4 respiro + 44 cabeça + 4 + 56 eventos = 109. */
+@media (max-width: 640px) {
+  .calendar-month { height: calc(2px + 33px + 6 * 112px); }
+  .calendar-month__day-head, .calendar-week__head { min-height: 44px; }
+  .calendar-day-number { min-width: 44px; min-height: 44px; }
+  .calendar-day__empty { padding: 8px; }
+}
+@media (max-width: 360px) {
+  /* 320px: célula ~43px; botão ocupa a célula inteira (~44 de toque)
+     sem estourar a grade nem colar no vizinho. */
+  .calendar-month__day { padding: 4px 0; }
+  .calendar-day-number { width: 100%; min-width: 0; }
 }

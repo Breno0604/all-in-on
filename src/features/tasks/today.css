@@ -309,8 +309,8 @@
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
-    gap: 16px;
-    margin-bottom: 16px;
+    gap: 8px;
+    margin-bottom: 8px;
     padding: 4px 0 0;
   }
   .today-summary-big {
@@ -329,7 +329,7 @@
   :root[data-theme="dark"] .today-summary-bar { background: var(--color-surface-muted); }
   .today-summary-bar i { display: block; height: 100%; }
   .today-summary-legend {
-    display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0;
+    display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 0;
     font-size: 12px; line-height: 16px; color: var(--color-text-muted);
   }
   .today-summary-legend > span {
@@ -343,13 +343,13 @@
 
   .today-group {
     background: transparent; border: 0; border-radius: 0;
-    margin-bottom: 16px; overflow: visible;
+    margin-bottom: 8px; overflow: visible;
   }
-  .today-group-head { min-height: 40px; padding: 0 0 8px; gap: 8px; }
+  .today-group-head { min-height: 32px; padding: 0 0 4px; gap: 4px; }
   .today-group-head h2 { font-size: 16px; font-weight: 700; }
-  /* Bateria com a largura da coluna de status (80px): mesmo eixo direito. */
+  /* Bateria com a largura da coluna de status (72px): mesmo eixo direito. */
   /* 1px compensa a borda da lista: eixo direito igual ao do status. */
-  .today-battery { flex-basis: 80px; width: 80px; height: 8px; margin-right: 1px; border-radius: 4px; }
+  .today-battery { flex-basis: 72px; width: 72px; height: 8px; margin-right: 1px; border-radius: 4px; }
   .today-cols { display: none; }
   .today-list {
     background: var(--color-surface);
@@ -360,9 +360,9 @@
   }
   :root[data-theme="dark"] .today-list { border-color: var(--color-border); }
   .today-task {
-    grid-template-columns: 4px 44px minmax(0, 1fr) 80px;
+    grid-template-columns: 4px 44px minmax(0, 1fr) 72px;
     padding-right: 0;
-    min-height: 56px;
+    min-height: 52px;
     border-top: 0;
     border-bottom: 1px solid #eef0f6;
   }
@@ -371,10 +371,10 @@
   .today-stripe { width: 4px; height: auto; align-self: stretch; border-radius: 0; }
   .today-check { width: 44px; min-height: 44px; padding: 0; place-items: center; }
   .today-check span { width: 24px; height: 24px; border-radius: 50%; border-color: #c3c6d4; }
-  .today-open { min-height: 44px; padding: 4px 8px; }
+  .today-open { min-height: 44px; padding: 4px; }
   .today-name { font-size: 14px; font-weight: 600; line-height: 20px; }
   .today-meta {
-    display: flex; align-items: center; gap: 8px; margin-top: 4px;
+    display: flex; align-items: center; gap: 4px; margin-top: 0;
     min-width: 0;
     font-size: 12px; line-height: 16px; color: var(--color-text-muted);
     overflow: hidden; white-space: nowrap;
@@ -385,20 +385,33 @@
   .today-meta-prio--alta { color: #b3122f; }
   .today-meta-prio--media { color: #8a5200; }
   .today-meta-prio--baixa { color: #006b3d; }
-  .today-status { font-size: 12px; font-weight: 700; line-height: 16px; padding: 0 8px; }
+  .today-status { font-size: 12px; font-weight: 700; line-height: 16px; padding: 0 4px; }
   .today-prio, .today-when { display: none; }
   .today-add {
     min-height: 44px; margin-top: 4px;
-    /* Texto no eixo do nome: 1 de borda + 4 + 44 + 8. */
-    padding: 8px 8px 8px 57px; border-top: 0;
+    /* Texto no eixo do nome: 1 de borda + 4 + 44 + 4. */
+    padding: 4px 4px 4px 53px; border-top: 0;
     background: transparent; font-size: 14px;
   }
   .today-rail { display: none; }
-  .today-empty-card { padding: 32px 16px; }
+  .today-empty-card { padding: 24px 8px; }
   .today-empty-btn { height: 44px; min-height: 44px; }
 }
 
 /* Telas estreitas: resumo empilha em vez de espremer a legenda. */
 @media (max-width: 360px) {
   .today-summary { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+}
+
+/* Correção final mobile: "0 de 4 hoje" com respiro real e legenda sem aperto. */
+@media (max-width: 640px) {
+  .today-summary { gap: 12px; }
+  .today-summary-big { display: flex; align-items: baseline; gap: 4px; letter-spacing: normal; }
+  .today-summary-big small { margin-left: 0; white-space: nowrap; }
+  .today-summary-legend { gap: 4px 12px; }
+  .today-empty-card { padding: 16px 8px; }
+}
+@media (max-width: 360px) {
+  .today-summary { gap: 8px; }
+  .today-summary-legend { gap: 4px 8px; }
 }

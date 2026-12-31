@@ -195,7 +195,7 @@ export function TodayView<T extends TaskLike>({
 
         <div className="today-summary">
           <p className="today-summary-big">
-            {counts.done} <small>de {dueToday.length} hoje</small>
+            {counts.done}{" "}<small>de {dueToday.length} hoje</small>
           </p>
           <div className="today-summary-side">
             <span className="today-summary-bar" aria-hidden="true">

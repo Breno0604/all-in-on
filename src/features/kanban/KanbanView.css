@@ -127,12 +127,38 @@
 
 @media (max-width: 900px) {
   /* Snap firme, uma coluna por gesto (snap-stop), com a próxima espiando
-     20px além do vão de 12px em telas estreitas. */
-  .kanban { grid-auto-flow: column; grid-auto-columns: min(300px, calc(100% - 32px)); grid-template-columns: none; gap: 12px; }
+     além do vão de 8px em telas estreitas. */
+  .kanban { grid-auto-flow: column; grid-auto-columns: min(320px, calc(100% - 16px)); grid-template-columns: none; gap: 8px; }
   .kanban-col { box-shadow: 0 1px 3px rgb(41 47 76 / 6%); }
   .kanban-move select { min-height: 44px; font-size: 16px; }
 }
 
+/* Celular: respiro interno mínimo sem colar (4/8px), largura aproveitada. */
+@media (max-width: 640px) {
+  .kanban-col-head { gap: 4px; padding: 0 8px; }
+  .kanban-count { min-width: 24px; padding: 4px; }
+  .kanban-cards { gap: 4px; min-height: 72px; padding: 8px; }
+  .kanban-card { padding: 8px; }
+  .kanban-card.is-leaving { margin-bottom: -4px; }
+  .kanban-card-meta { gap: 4px; margin-top: 4px; }
+  .kanban-prio { min-width: 56px; padding: 4px; }
+  .kanban-move { gap: 4px; margin-top: 4px; padding-top: 4px; }
+  .kanban-empty { min-height: 56px; padding: 8px; }
+  .kanban-add { padding: 4px 8px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .kanban-card { transition: none; }
+}
+
+@media (max-width: 900px) {
+  .kanban-col-head { padding: 0 8px; }
+  .kanban-cards { padding: 8px; }
+  .kanban-card { padding: 8px; }
+  .kanban-empty { padding: 8px; }
+  .kanban-add { padding: 8px; }
+}
+
+@media (max-width: 640px) {
+  .kanban-card-open { display: grid; align-content: center; min-height: 44px; }
 }

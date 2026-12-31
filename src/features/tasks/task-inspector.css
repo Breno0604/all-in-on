@@ -288,3 +288,18 @@
     animation-duration: 0.01ms;
   }
 }
+
+/* Mobile compacto (etapa 1C): largura aproveitada, 8px sem colar. */
+@media (max-width: 640px) {
+  .task-inspector { top: 8px; right: 8px; width: min(380px, calc(100vw - 16px)); height: calc(100dvh - 16px); border: 1px solid var(--color-border); border-radius: 12px; }
+  .task-inspector-head { gap: 8px; padding: 8px; }
+  .task-inspector-body { gap: 8px; padding: 8px; }
+  .task-inspector-field { gap: 4px; }
+  .task-inspector-field input,
+  .task-inspector-field select { padding: 0 8px; }
+  .task-inspector-field textarea { padding: 8px; }
+  .task-inspector-due { gap: 8px; }
+  .task-inspector-error { padding: 8px; }
+  .task-inspector-foot { padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); }
+  .task-inspector-confirm > div { gap: 8px; }
+}

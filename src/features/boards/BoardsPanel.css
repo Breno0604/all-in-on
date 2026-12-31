@@ -267,3 +267,17 @@
   .boards-form__input, .boards-swatch__dot { height: 44px; min-height: 44px; }
   .boards-form__actions .ui-button { min-height: 44px; }
 }
+
+/* Mobile compacto (etapa 1C): gaveta aproveita largura, sem colar. */
+@media (max-width: 900px) {
+  .boards-panel__header { gap: 4px; margin: 16px 0 4px; }
+  .boards-panel__title { padding-left: 8px; }
+  .boards-panel__empty { padding: 8px; }
+  .boards-list { gap: 4px; }
+  .boards-row__main { gap: 8px; padding: 8px 72px 8px 8px; }
+  .boards-row__action { right: 36px; }
+  .boards-row__action:last-child { right: 4px; }
+  .boards-form, .boards-confirm { gap: 8px; margin-bottom: 8px; padding: 8px; }
+  .boards-form__input { padding: 0 8px; }
+  .boards-form__actions { gap: 8px; }
+}
