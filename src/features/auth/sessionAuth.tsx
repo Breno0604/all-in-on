@@ -18,18 +18,22 @@ import {
  * O cookie HttpOnly decide: este provider só consulta `GET /api/session`
  * e expõe o resultado para a tela (App) e para a ponte do Convex
  * (`useConvexSessionAuth`). Sem `VITE_CONVEX_URL`, o app roda local e
- * nada aqui chama o Convex. Em `vite dev` sem Convex, mantém o desvio
- * de desenvolvimento já existente; com Convex configurado, a sessão é
- * conferida de verdade (use `wrangler pages dev` para as Functions).
+ * nada aqui chama o Convex.
+ *
+ * TEMPORÁRIO (pedido do Breno em 2026-12-30): sem Convex configurado, o
+ * app publicado abre direto, sem login, só para navegar com dados na
+ * memória. Ao ligar o Convex e as variáveis de login no Cloudflare,
+ * restaurar a conferência de sessão também sem Convex: trocar
+ * `semLoginTemporario` por `import.meta.env.DEV && !isConvexEnabled`.
  */
 export function SessionAuthProvider({ children }: { children: ReactNode }) {
-  const devBypass = import.meta.env.DEV && !isConvexEnabled;
+  const semLoginTemporario = !isConvexEnabled;
   const [auth, setAuth] = useState<SessionAuthState>(
-    devBypass ? "in" : "checking",
+    semLoginTemporario ? "in" : "checking",
   );
 
   useEffect(() => {
-    if (devBypass) return;
+    if (semLoginTemporario) return;
     let cancelled = false;
     fetch("/api/session", { credentials: "same-origin" })
       .then((response) => {
@@ -41,10 +45,13 @@ export function SessionAuthProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [devBypass]);
+  }, [semLoginTemporario]);
 
   const markAuthenticated = useCallback(() => setAuth("in"), []);
-  const markUnauthenticated = useCallback(() => setAuth("out"), []);
+  const markUnauthenticated = useCallback(() => {
+    // No modo temporário sem login, "Sair" não pode prender na tela de entrar.
+    if (!semLoginTemporario) setAuth("out");
+  }, [semLoginTemporario]);
 
   const value = useMemo<SessionAuthContextValue>(
     () => ({ auth, markAuthenticated, markUnauthenticated }),
