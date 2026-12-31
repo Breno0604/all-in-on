@@ -41,6 +41,10 @@ export interface CalendarViewProps {
   initialDate?: string;
   initialMode?: CalendarMode;
   today?: string;
+  /** Busca ativa: o resumo rotula os números como filtrados. */
+  searchQuery?: string;
+  /** Total de tarefas com prazo sem o filtro da busca. */
+  totalWithDue?: number;
   onTaskSelect?: (task: CalendarTask) => void;
   onDateChange?: (isoDate: string, mode: CalendarMode) => void;
   className?: string;
@@ -80,6 +84,8 @@ export function CalendarView({
   initialDate,
   initialMode = "mes",
   today = todayISO(),
+  searchQuery,
+  totalWithDue,
   onTaskSelect,
   onDateChange,
   className,
@@ -193,7 +199,9 @@ export function CalendarView({
           <div className="calendar-month__week" key={week[0]?.iso}>
             {week.map((cell) => {
               const dayTasks = tasksByDate.get(cell.iso) ?? [];
-              const visible = dayTasks.slice(0, 3);
+              // Com "+N" são 2 eventos + o botão; sem ele, 3 eventos.
+              // Assim a última semana nunca corta evento na borda da célula.
+              const visible = dayTasks.slice(0, dayTasks.length > 3 ? 2 : 3);
               const hidden = dayTasks.length - visible.length;
               return (
                 <div
@@ -290,7 +298,9 @@ export function CalendarView({
   return (
     <section className={["calendar", className ?? ""].filter(Boolean).join(" ")} aria-label="Calendário">
       <header className="calendar-header">
-        <div><h2 className="calendar-title">{title}</h2><span className="calendar-summary">{tasks.filter((task) => task.dueDate).length} tarefas com prazo</span></div>
+        <div className="calendar-heading"><h2 className="calendar-title">{title}</h2><span className="calendar-summary">{searchQuery?.trim() && totalWithDue !== undefined
+          ? `Busca ativa: ${tasks.filter((task) => task.dueDate).length} de ${totalWithDue} tarefas com prazo`
+          : `${tasks.filter((task) => task.dueDate).length} tarefas com prazo`}</span></div>
         <div className="calendar-modes" role="group" aria-label="Visão do calendário">
           {MODES.map((item) => (
             <button

@@ -451,3 +451,39 @@
   }
   .calendar-more { min-height: 16px; line-height: 16px; }
 }
+
+/* ===== Mesmas peças do celular no desktop (celular é a referência) ===== */
+/* Cabeçalho igual ao mobile: título+resumo à esquerda, navegação à
+   direita na mesma linha, Dia/Semana/Mês segmentado de largura total
+   abaixo, três botões iguais. */
+.calendar-header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 12px;padding:12px}
+.calendar-heading{min-width:0;display:grid;gap:1px}
+.calendar-title{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.calendar-nav{margin-left:0}
+.calendar-modes{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));order:3}
+.calendar-modes button{min-width:0;min-height:40px;padding:0 8px}
+/* Mês: conteúdo ancorado no topo da célula, cabeça e eventos compactos
+   para 3 eventos (ou 2 + "+N") caberem sem cortar na última semana. */
+.calendar-month__day{justify-content:flex-start;padding:4px 6px}
+.calendar-month__day-head{min-height:28px}
+.calendar-day-number{min-width:28px;min-height:28px}
+.calendar-month__events{gap:3px;margin-top:2px}
+.calendar-event--month{min-height:20px;height:20px;padding:2px 7px}
+.calendar-more{min-height:18px;height:18px;padding:0 7px;line-height:18px}
+/* Semana: nome trunca com reticências dentro do bloco; coluna sem
+   vazio morto — o "Livre" tracejado preenche a altura da coluna. */
+.calendar-week__day{display:flex;flex-direction:column;min-height:320px}
+.calendar-week__events{flex:1;display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.calendar-event--week{width:100%}
+.calendar-event--week .calendar-event__name,
+.calendar-event--week .calendar-event__time{align-self:stretch;max-width:100%}
+.calendar-empty{flex:1;min-height:72px}
+/* Dia: mesmas medidas do celular. */
+.calendar-day__slot{grid-template-columns:52px minmax(0,1fr);padding:8px 12px}
+@media(max-width:640px){
+  /* Celular mantém as barras coloridas do mês, sem texto. */
+  .calendar-event--month{height:8px;min-height:8px;padding:0}
+  .calendar-more{min-height:16px;height:16px;line-height:16px}
+  .calendar-week__day{min-height:320px}
+}
+@media(max-width:640px){.calendar-title{white-space:normal;font-size:17px;line-height:1.2}}

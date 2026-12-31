@@ -10,7 +10,7 @@
   --ref-muted: #9699a6;
   display: grid;
   grid-template-columns: repeat(4, minmax(232px, 1fr));
-  gap: 14px;
+  gap: 12px;
   align-items: stretch;
   overflow-x: auto;
   padding-bottom: 8px;
@@ -33,7 +33,8 @@
   min-height: min(640px, calc(100dvh - 190px));
   overflow: hidden;
   border: 1px solid var(--ref-border);
-  border-radius: 12px;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgb(41 47 76 / 6%);
   background: var(--color-surface);
   scroll-snap-align: start;
 }
@@ -68,14 +69,14 @@
 }
 .kanban-col[data-status="Arquivo"] .kanban-count { background: rgb(255 255 255 / 25%); }
 
-.kanban-cards { display: grid; align-content: start; gap: 10px; flex: 1; padding: 12px; }
+.kanban-cards { display: grid; align-content: start; gap: 10px; flex: 1; padding: 10px; }
 .kanban-card {
   --stripe: var(--color-action);
   overflow: hidden;
-  padding: 12px 12px 10px 16px;
+  padding: 12px 12px 10px 15px;
   border: 1px solid var(--ref-border);
   border-left: 5px solid var(--stripe);
-  border-radius: 12px;
+  border-radius: 8px;
   background: var(--color-surface);
   cursor: grab;
   transition: height 240ms ease-in-out, opacity 180ms ease, padding 240ms ease-in-out, margin-bottom 240ms ease-in-out, border-color 160ms ease, background-color 120ms ease;
@@ -101,7 +102,7 @@
 :root[data-theme="dark"] .kanban-prio--baixa { background: var(--color-success-soft); color: var(--color-success-text); }
 
 .kanban-move { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--ref-row-border); color: var(--ref-muted); font-size: 12px; font-weight: 600; }
-.kanban-move select { width: 100%; min-height: 36px; padding: 0 8px; border: 1px solid #dfe3ee; border-radius: 8px; background: var(--color-surface); color: var(--color-text); font: inherit; font-size: 13.5px; }
+.kanban-move select { width: 100%; min-height: 44px; padding: 0 8px; border: 1px solid #dfe3ee; border-radius: 8px; background: var(--color-surface); color: var(--color-text); font: inherit; font-size: 13.5px; }
 :root[data-theme="dark"] .kanban-move select { border-color: var(--color-border-strong); }
 
 .kanban-empty { margin: 0; padding: 22px 12px; border: 1px dashed var(--ref-border); border-radius: 12px; color: var(--ref-muted); font-size: 13px; font-weight: 550; text-align: center; }
