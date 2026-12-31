@@ -92,7 +92,7 @@ export function KanbanView({ tasks, onMove, onOpen, onAdd }: KanbanViewProps) {
               </span>
             </header>
 
-            <div className="kanban-cards">
+            <div className="kanban-cards" tabIndex={0} aria-label={`Cartões de ${status}, área rolável`}>
               {cards.map((task, index) => {
                 const due = formatDue(task);
                 return (

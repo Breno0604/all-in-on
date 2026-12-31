@@ -60,12 +60,23 @@ export function BoardsPanel({
   const [name, setName] = useState("");
   const [color, setColor] = useState<BoardColor>(BOARD_COLORS[0].value);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [busy, setBusy] = useState(false);
+  const [nameTouched, setNameTouched] = useState(false);
   const nameId = useId();
   const errorId = useId();
   const panelRef = useRef<HTMLElement>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
   const cancelDeleteRef = useRef<HTMLButtonElement>(null);
+  const successTimerRef = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => window.clearTimeout(successTimerRef.current), []);
+
+  function showSuccess(message: string) {
+    setSuccess(message);
+    window.clearTimeout(successTimerRef.current);
+    successTimerRef.current = window.setTimeout(() => setSuccess(""), 4000);
+  }
 
   useEffect(() => {
     if (mode.kind === "delete") cancelDeleteRef.current?.focus();
@@ -83,6 +94,7 @@ export function BoardsPanel({
     setName("");
     setColor(BOARD_COLORS[boards.length % BOARD_COLORS.length].value);
     setError("");
+    setNameTouched(false);
     setMode({ kind: "create" });
   }
 
@@ -91,6 +103,7 @@ export function BoardsPanel({
     setName(board.name);
     setColor(asBoardColor(board.color));
     setError("");
+    setNameTouched(false);
     setMode({ kind: "edit", boardId: board.id });
   }
 
@@ -107,7 +120,7 @@ export function BoardsPanel({
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     const trimmed = name.trim();
-    if (!trimmed) return setError("Dê um nome ao quadro.");
+    if (!trimmed) { setNameTouched(true); return setError("Informe um nome para o quadro."); }
     if (trimmed.length > 60) return setError("Nome com no máximo 60 caracteres.");
     const duplicate = boards.some(
       (b) =>
@@ -117,10 +130,14 @@ export function BoardsPanel({
     if (duplicate) return setError("Já existe um quadro com esse nome.");
     setBusy(true);
     try {
-      if (mode.kind === "create") await onCreate({ name: trimmed, color });
+      const wasCreate = mode.kind === "create";
+      if (wasCreate) await onCreate({ name: trimmed, color });
       else if (mode.kind === "edit")
         await onUpdate(mode.boardId, { name: trimmed, color });
       close();
+      showSuccess(
+        wasCreate ? `Quadro “${trimmed}” criado.` : `Quadro “${trimmed}” atualizado.`,
+      );
     } catch {
       setError("Não foi possível salvar. Tente de novo.");
     } finally {
@@ -140,26 +157,82 @@ export function BoardsPanel({
     }
   }
 
+  const trimmedName = name.trim();
+  const duplicateLive =
+    trimmedName.length > 0 &&
+    boards.some(
+      (b) =>
+        b.name.toLowerCase() === trimmedName.toLowerCase() &&
+        !(mode.kind === "edit" && b.id === mode.boardId),
+    );
+  const emptyName = trimmedName.length === 0;
+  const visibleError =
+    error ||
+    (duplicateLive
+      ? "Já existe um quadro com esse nome."
+      : emptyName && nameTouched
+        ? "Informe um nome para o quadro."
+        : "");
+  const submitDisabled = disabled || busy || emptyName || duplicateLive;
+  const selectedColorLabel =
+    BOARD_COLORS.find((c) => c.value === color)?.label ?? "";
+
   const form = (submitLabel: string) => (
-    <form className="boards-form" onSubmit={submit}>
-      <label className="boards-form__label" htmlFor={nameId}>
-        Nome do quadro
-      </label>
-      <input
-        id={nameId}
-        className="boards-form__input"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        maxLength={60}
-        autoFocus
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? errorId : undefined}
-      />
-      <fieldset className="boards-form__colors">
-        <legend className="boards-form__label">Cor</legend>
+    <form
+      className="boards-form"
+      onSubmit={submit}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && !busy) {
+          e.preventDefault();
+          close();
+        }
+      }}
+    >
+      <div className="boards-form__head">
+        <span
+          className="boards-form__preview-dot"
+          style={{ background: color }}
+          aria-hidden="true"
+        />
+        <span className="boards-form__head-text">
+          <strong>{mode.kind === "create" ? "Novo quadro" : "Editar quadro"}</strong>
+          <span>{trimmedName || "Nome e cor do quadro"}</span>
+        </span>
+        <span className="boards-form__count" aria-hidden="true">
+          {trimmedName.length}/60
+        </span>
+      </div>
+
+      <div className="boards-form__field">
+        <input
+          id={nameId}
+          className="boards-form__input"
+          value={name}
+          onChange={(e) => {
+            setName(e.target.value);
+            if (error) setError("");
+          }}
+          onBlur={() => setNameTouched(true)}
+          maxLength={60}
+          autoFocus
+          placeholder=" "
+          autoComplete="off"
+          aria-invalid={visibleError ? true : undefined}
+          aria-describedby={visibleError ? errorId : undefined}
+        />
+        <label className="boards-form__floating-label" htmlFor={nameId}>
+          Nome do quadro
+        </label>
+      </div>
+
+      <div className="boards-form__colors" role="group" aria-label="Cor do quadro">
+        <div className="boards-form__colors-head">
+          <span className="boards-form__label">Cor</span>
+          <span className="boards-form__color-name">{selectedColorLabel}</span>
+        </div>
         <div className="boards-form__swatches">
           {BOARD_COLORS.map((c) => (
-            <label key={c.value} className="boards-swatch">
+            <label key={c.value} className="boards-swatch" title={c.label}>
               <input
                 type="radio"
                 name="board-color"
@@ -172,24 +245,34 @@ export function BoardsPanel({
                 className="boards-swatch__dot"
                 style={{ background: c.value }}
                 aria-hidden="true"
-              />
+              >
+                {color === c.value ? "✓" : ""}
+              </span>
             </label>
           ))}
         </div>
-      </fieldset>
-      {error ? (
+      </div>
+
+      {visibleError ? (
         <p id={errorId} className="boards-form__error" role="alert">
-          {error}
+          {visibleError}
         </p>
       ) : null}
+
       <div className="boards-form__actions">
-        <Button type="submit" loading={busy} disabled={disabled}>
+        <Button
+          type="submit"
+          className="boards-form__submit"
+          loading={busy}
+          disabled={submitDisabled}
+        >
           {submitLabel}
         </Button>
         <Button variant="ghost" onClick={close} disabled={busy}>
           Cancelar
         </Button>
       </div>
+      <p className="boards-form__hint">Enter confirma · Esc cancela</p>
     </form>
   );
 
@@ -203,6 +286,12 @@ export function BoardsPanel({
           </Button>
         ) : null}
       </header>
+
+      {success && mode.kind === "idle" ? (
+        <p className="boards-panel__success" role="status">
+          ✓ {success}
+        </p>
+      ) : null}
 
       {mode.kind === "create" ? form("Criar quadro") : null}
 

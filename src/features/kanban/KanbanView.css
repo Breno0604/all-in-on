@@ -162,3 +162,42 @@
 @media (max-width: 640px) {
   .kanban-card-open { display: grid; align-content: center; min-height: 44px; }
 }
+
+/* Kanban em 100% da altura útil: entre o topo e a base da janela no
+   desktop; entre o topo e o menu inferior no celular (a reserva de
+   72px + área segura do conteúdo já deixa o menu sem sobreposição).
+   A rolagem vertical é de cada coluna, com cabeçalho e "+ Cartão"
+   fixos; barra de rolagem oculta, scroll por roda/touch/teclado. */
+.main-col:has(> .content > .kanban) { height: 100dvh; min-height: 0; overflow: hidden; }
+.content:has(> .kanban) {
+  flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr);
+  padding-top: 0; padding-bottom: 0;
+}
+@media (max-width: 900px) {
+  /* Base do Kanban encosta no topo do menu inferior: sem gutter vertical. */
+  .content:has(> .kanban) { margin-bottom: calc(64px + env(safe-area-inset-bottom)); }
+}
+.kanban {
+  height: 100%;
+  min-height: 0;
+  align-items: stretch;
+  padding-bottom: 0;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.kanban::-webkit-scrollbar { display: none; }
+.kanban-col { height: 100%; min-height: 0; }
+.kanban-col-head, .kanban-add { flex: 0 0 auto; }
+.kanban-cards {
+  /* Linhas pelo conteúdo: sem isto a grade de altura fixa esmaga os cartões. */
+  grid-auto-rows: max-content;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+}
+.kanban-cards::-webkit-scrollbar { display: none; }
+.kanban-cards:focus-visible { outline: 3px solid var(--color-focus); outline-offset: -3px; }

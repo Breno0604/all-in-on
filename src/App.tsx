@@ -8,6 +8,7 @@ import { TodayView } from "./features/tasks/TodayView";
 import type { TaskInspectorPatch, TaskInspectorProps } from "./features/tasks/TaskInspector";
 import type { TableValues } from "./features/table/TableView";
 import { searchTasks, type TaskStatus } from "./features/tasks/model";
+import { DEFAULT_USER_NAME, userInitial } from "./features/settings/model";
 import { AppDataProvider, useAppData, type Task } from "./shared/lib/useAppData";
 import "./App.css";
 
@@ -17,12 +18,14 @@ const loadTableView = () => import("./features/table/TableView");
 const loadKanbanView = () => import("./features/kanban/KanbanView");
 const loadCalendarView = () => import("./features/calendar/CalendarView");
 const loadDashboardView = () => import("./features/dashboard/DashboardView");
+const loadSettingsView = () => import("./features/settings/SettingsView");
 const loadTaskInspector = () => import("./features/tasks/TaskInspector");
 
 const TableView = lazy(async () => ({ default: (await loadTableView()).TableView }));
 const KanbanView = lazy(async () => ({ default: (await loadKanbanView()).KanbanView }));
 const CalendarView = lazy(async () => ({ default: (await loadCalendarView()).CalendarView }));
 const DashboardView = lazy(async () => ({ default: (await loadDashboardView()).DashboardView }));
+const SettingsView = lazy(async () => ({ default: (await loadSettingsView()).SettingsView }));
 const TaskInspector = lazy(async () => ({
   default: (await loadTaskInspector()).TaskInspector,
 })) as unknown as ComponentType<TaskInspectorProps<Task>>;
@@ -32,17 +35,20 @@ const VIEW_LOADERS: Partial<Record<View, () => Promise<unknown>>> = {
   kanban: loadKanbanView,
   calendario: loadCalendarView,
   painel: loadDashboardView,
+  configuracoes: loadSettingsView,
 };
 
-type View = "hoje" | "tabela" | "kanban" | "calendario" | "painel";
+type View = "hoje" | "tabela" | "kanban" | "calendario" | "painel" | "configuracoes";
 type Theme = "light" | "dark";
 
-const VIEWS: { id: View; label: string; path: string }[] = [
+const VIEWS: { id: View; label: string; shortLabel?: string; path: string }[] = [
   { id: "hoje", label: "Hoje", path: "M3 11 12 4l9 7M6 10v10h12V10" },
   { id: "tabela", label: "Tabela", path: "M3 5h18v14H3zM3 10h18M10 10v9" },
   { id: "kanban", label: "Kanban", path: "M4 4h5v16H4zM11 4h5v10h-5zM18 4h3v13h-3z" },
-  { id: "calendario", label: "Calendário", path: "M4 6h16v14H4zM4 10h16M8 3v5M16 3v5" },
+  { id: "calendario", label: "Calendário", shortLabel: "Agenda", path: "M4 6h16v14H4zM4 10h16M8 3v5M16 3v5" },
   { id: "painel", label: "Painel", path: "M12 21a9 9 0 1 1 9-9h-9zM12 3v9h9" },
+  { id: "configuracoes", label: "Configurações", shortLabel: "Ajustes",
+    path: "M4 8h10M18 8h2M4 16h4M12 16h8M14 5v6M8 13v6" },
 ];
 
 function Icon({ path }: { path: string }) {
@@ -88,6 +94,9 @@ function AppShell() {
   const { auth, markAuthenticated, markUnauthenticated } = useSessionAuth();
   const [view, setView] = useState<View>("hoje");
   const [theme, setTheme] = useState<Theme>(initialTheme);
+  // Nome exibido vale só nesta sessão: nenhuma persistência nova além
+  // do tema, que já era salvo neste aparelho.
+  const [userName, setUserName] = useState(DEFAULT_USER_NAME);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const data = useAppData();
   const { boards, tasks, columns, values } = data;
@@ -104,6 +113,7 @@ function AppShell() {
   const sidebarRef = useRef<HTMLElement>(null);
   const menuBtnRef = useRef<HTMLButtonElement>(null);
   const modalRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const wasSidebarOpen = useRef(false);
   // Folha sai animada antes de desmontar (sem sumir de repente).
   const closeSheet = () => {
@@ -137,6 +147,22 @@ function AppShell() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") { setSidebarOpen(false); closeSheet(); }
+      // Atalhos anunciados em Configurações: Alt+1…6 troca de tela,
+      // Ctrl/Cmd+K foca a busca.
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        searchRef.current?.focus();
+        searchRef.current?.select();
+      }
+      if (e.altKey && !e.ctrlKey && !e.metaKey) {
+        const index = Number(e.key) - 1;
+        const target = VIEWS[index];
+        if (target) {
+          e.preventDefault();
+          startTransition(() => setView(target.id));
+          setSidebarOpen(false);
+        }
+      }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -228,6 +254,7 @@ function AppShell() {
     <nav className={cls} aria-label={cls === "bottombar" ? "Navegação inferior" : "Visões"}>
       {VIEWS.map((v) => (
         <button key={v.id} className={view === v.id ? "on" : ""}
+          aria-label={cls === "bottombar" && v.shortLabel ? v.label : undefined}
           aria-current={view === v.id ? "page" : undefined}
           onMouseEnter={() => void VIEW_LOADERS[v.id]?.()}
           onFocus={() => void VIEW_LOADERS[v.id]?.()}
@@ -238,7 +265,8 @@ function AppShell() {
             startTransition(() => setView(v.id));
             setSidebarOpen(false);
           }}>
-          <Icon path={v.path} /><span>{v.label}</span>
+          <Icon path={v.path} />
+          <span>{cls === "bottombar" ? (v.shortLabel ?? v.label) : v.label}</span>
         </button>
       ))}
     </nav>
@@ -283,14 +311,28 @@ function AppShell() {
       createdAt: t.createdAt, updatedAt: t.updatedAt });
     const exportColumns = columns.map((c) => ({ _id: c.id, boardId: c.boardId, name: c.name,
       type: c.type, options: c.options, order: c.order, createdAt: 0, updatedAt: 0 }));
+    const fullExportData = { boards: exportBoards, tasks: tasks.map(exportTask),
+      customColumns: exportColumns, customValues: data.rawValues };
+    if (view === "configuracoes") return (
+      <SettingsView theme={theme} userName={userName}
+        exportData={fullExportData} dataMode={data.mode}
+        onSave={({ name, theme: nextTheme }) => {
+          setUserName(name);
+          setTheme(nextTheme);
+        }}
+        onReset={() => {
+          setUserName(DEFAULT_USER_NAME);
+          setTheme("light");
+        }}
+        onLogout={() => void logout()} />
+    );
     return (
       <DashboardView today={today}
         boards={exportBoards}
         tasks={visible.map(exportTask)}
         customColumns={exportColumns}
         customValues={data.rawValues}
-        exportData={{ boards: exportBoards, tasks: tasks.map(exportTask),
-          customColumns: exportColumns, customValues: data.rawValues }} />
+        exportData={fullExportData} />
     );
   }
 
@@ -315,8 +357,8 @@ function AppShell() {
           selectedBoardId={board?.id}
           onSelect={(id) => { setBoardId(id); setSidebarOpen(false); }}
           onCreate={createBoard} onUpdate={data.updateBoard} onDelete={deleteBoard} />
-        <div className="user"><span className="avatar">B</span>
-          <span><b>Breno</b><small>Conectado neste aparelho</small></span>
+        <div className="user"><span className="avatar">{userInitial(userName)}</span>
+          <span><b>{userName}</b><small>Conectado neste aparelho</small></span>
           <button className="logout" onClick={() => void logout()}>Sair</button></div>
       </aside>
       {sidebarOpen ? <div className="scrim" aria-hidden="true" onClick={() => setSidebarOpen(false)} /> : null}
@@ -329,7 +371,7 @@ function AppShell() {
           <label className="search">
             <Icon path="M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12M20 20l-3.8-3.8" />
             <span className="sr">Buscar tarefas</span>
-            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar tarefa" />
+            <input ref={searchRef} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar tarefa" />
           </label>
           {query ? (
             <span className="sr" role="status">
