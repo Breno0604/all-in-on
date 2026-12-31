@@ -201,3 +201,32 @@
 }
 .kanban-cards::-webkit-scrollbar { display: none; }
 .kanban-cards:focus-visible { outline: 3px solid var(--color-focus); outline-offset: -3px; }
+
+/* Gesto mobile: direção decide. pan-y entrega o movimento lateral ao
+   gesto manual (KanbanView.tsx) e mantém a rolagem vertical nativa dos
+   cartões; título, vazio e "+ Cartão" seguem a mesma regra, então o
+   deslize lateral funciona sobre qualquer parte da coluna. */
+@media (max-width: 900px) {
+  .kanban { -webkit-user-select: none; user-select: none; }
+  .kanban, .kanban-cards, .kanban-col-head, .kanban-add { touch-action: pan-y; }
+  .kanban-move select { touch-action: pan-y; }
+  /* Durante o deslize manual o snap não puxa de volta; ao soltar, o
+     encaixe de uma coluna é feito pelo scrollTo do gesto. */
+  .kanban.is-gesture-x { scroll-snap-type: none; }
+}
+
+/* Complemento do gesto (só ≤900px; desktop intacto): pan-y também no
+   cartão e no botão de abrir, para o deslize lateral nascer sobre
+   qualquer parte do cartão; eixo Y contido para não puxar a página;
+   arraste HTML5 desligado no toque (mover continua pelo seletor).
+   pan-x aqui devolveria o gesto ao navegador, que com impulso pula
+   mais de uma coluna — medido no teste de toque simulado. */
+@media (max-width: 900px) {
+  .kanban-cards { overscroll-behavior-y: contain; }
+  .kanban-card {
+    touch-action: pan-y;
+    -webkit-user-drag: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .kanban-card-open { touch-action: pan-y; }
+}

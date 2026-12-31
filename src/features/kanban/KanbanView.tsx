@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type DragEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { groupByStatus, KANBAN_STATUSES, type KanbanStatus } from "./model";
 import { STATUS_COLORS, type TaskLike } from "../tasks/model";
 import "./KanbanView.css";
@@ -35,6 +35,95 @@ export function KanbanView({ tasks, onMove, onOpen, onAdd }: KanbanViewProps) {
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
+  // Arraste HTML5 só com mouse/ponteiro fino: no toque ele captura o gesto
+  // e a rolagem lateral sobre os cartões morre (só o título rolava).
+  const [finePointer, setFinePointer] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const apply = () => setFinePointer(mq.matches);
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, []);
+
+  // Gesto mobile (opção 1+3): a direção dos primeiros milímetros decide —
+  // lateral move as colunas (manual, via touch-action: pan-y no CSS),
+  // vertical fica com a rolagem nativa dos cartões. Ao soltar, encaixa
+  // no máximo uma coluna, com a próxima espiando (largura no CSS).
+  const boardRef = useRef<HTMLDivElement>(null);
+  const gesture = useRef<{
+    id: number; startX: number; startY: number; startScroll: number;
+    startIndex: number; mode: "pending" | "x" | "y";
+    lastX: number; lastT: number; velocity: number;
+  } | null>(null);
+  const suppressClickUntil = useRef(0);
+
+  function columnTargets(board: HTMLElement): number[] {
+    const boardLeft = board.getBoundingClientRect().left;
+    return [...board.querySelectorAll<HTMLElement>(".kanban-col")].map(
+      (col) => Math.max(0, board.scrollLeft + col.getBoundingClientRect().left - boardLeft),
+    );
+  }
+
+  function gestureDown(e: ReactPointerEvent) {
+    if (e.pointerType === "mouse" || !e.isPrimary) return;
+    if (!window.matchMedia("(max-width: 900px)").matches) return;
+    const board = boardRef.current;
+    if (!board) return;
+    const targets = columnTargets(board);
+    const startIndex = targets.reduce(
+      (best, t, i) => (Math.abs(t - board.scrollLeft) < Math.abs(targets[best] - board.scrollLeft) ? i : best),
+      0,
+    );
+    gesture.current = {
+      id: e.pointerId, startX: e.clientX, startY: e.clientY,
+      startScroll: board.scrollLeft, startIndex, mode: "pending",
+      lastX: e.clientX, lastT: e.timeStamp, velocity: 0,
+    };
+  }
+
+  function gestureMove(e: ReactPointerEvent) {
+    const g = gesture.current;
+    const board = boardRef.current;
+    if (!g || !board || e.pointerId !== g.id || g.mode === "y") return;
+    const dx = e.clientX - g.startX;
+    const dy = e.clientY - g.startY;
+    if (g.mode === "pending") {
+      if (Math.hypot(dx, dy) < 10) return;
+      if (Math.abs(dx) <= Math.abs(dy)) { g.mode = "y"; return; }
+      g.mode = "x";
+      board.classList.add("is-gesture-x");
+      try { board.setPointerCapture(e.pointerId); } catch { /* captura é otimização */ }
+    }
+    e.preventDefault();
+    const dt = e.timeStamp - g.lastT;
+    if (dt > 0) g.velocity = (e.clientX - g.lastX) / dt;
+    g.lastX = e.clientX;
+    g.lastT = e.timeStamp;
+    const max = board.scrollWidth - board.clientWidth;
+    board.scrollLeft = Math.min(max, Math.max(0, g.startScroll - dx));
+  }
+
+  function gestureEnd(e: ReactPointerEvent) {
+    const g = gesture.current;
+    const board = boardRef.current;
+    gesture.current = null;
+    if (!g || !board || e.pointerId !== g.id || g.mode !== "x") return;
+    const dx = e.clientX - g.startX;
+    if (Math.abs(dx) > 10) suppressClickUntil.current = Date.now() + 400;
+    // Uma coluna por gesto: distância ou impulso decidem o lado.
+    let step = 0;
+    if (dx < -48 || g.velocity < -0.5) step = 1;
+    else if (dx > 48 || g.velocity > 0.5) step = -1;
+    const targets = columnTargets(board);
+    const index = Math.min(targets.length - 1, Math.max(0, g.startIndex + step));
+    board.classList.remove("is-gesture-x");
+    board.scrollTo({
+      left: targets[index],
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
+  }
+
   function moveWithCollapse(id: string, status: KanbanStatus, index: number) {
     const el = document.querySelector<HTMLElement>(`[data-kanban-card="${id}"]`);
     if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -66,7 +155,23 @@ export function KanbanView({ tasks, onMove, onOpen, onAdd }: KanbanViewProps) {
   }
 
   return (
-    <div className="kanban" role="region" aria-label="Kanban">
+    <div
+      className="kanban"
+      role="region"
+      aria-label="Kanban"
+      ref={boardRef}
+      onPointerDown={gestureDown}
+      onPointerMove={gestureMove}
+      onPointerUp={gestureEnd}
+      onPointerCancel={gestureEnd}
+      onClickCapture={(e) => {
+        // Soltar o dedo depois de deslizar não abre cartão nem seletor.
+        if (Date.now() < suppressClickUntil.current) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }}
+    >
       <p className="kanban-sr" role="status">{announcement}</p>
       {KANBAN_STATUSES.map((status) => {
         const cards = columns[status];
@@ -108,7 +213,7 @@ export function KanbanView({ tasks, onMove, onOpen, onAdd }: KanbanViewProps) {
                           : {}),
                       } as React.CSSProperties
                     }
-                    draggable
+                    draggable={finePointer}
                     onDragStart={(e) => {
                       e.dataTransfer.setData("text/plain", task.id);
                       e.dataTransfer.effectAllowed = "move";
