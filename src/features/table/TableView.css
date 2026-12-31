@@ -2,16 +2,20 @@
 
 /* Sistema da referência (Hoje Monday-inspired): cartão branco raio 12,
    borda #e6e9f2, cabeçalho de grupo colorido com bateria pílula,
-   linhas densas de 46px, status em célula cheia, prioridade em pílula suave. */
+   linhas densas de 48px, status em célula cheia, prioridade em pílula suave.
+   Escala única: espaçamentos múltiplos de 4 (ritmo de 8), raio 12 no
+   cartão / 8 nos controles / pílula nos selos, pesos 400/500/600/700
+   (os cortes carregados da Figtree), apoio em --color-text-muted. */
 .table-view {
   --ref-border: #e6e9f2;
   --ref-row-border: #eef0f7;
   --ref-hover: #f7f9ff;
-  --ref-muted: #9699a6;
+  /* Apoio legível: #676879 sobre branco = 5,48:1 (o antigo #9699a6 = 2,84:1). */
+  --ref-muted: var(--color-text-muted);
   min-width: 0;
   overflow: hidden;
   border: 1px solid var(--ref-border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
   color: var(--color-text);
   font-family: var(--font-body);
@@ -20,104 +24,115 @@
   --ref-border: var(--color-border);
   --ref-row-border: #2c2c2c;
   --ref-hover: var(--color-surface-hover);
-  --ref-muted: var(--color-text-faint);
 }
 
-.table-view__group { display: flex; align-items: center; gap: 10px; padding: 13px 16px 11px; }
-.table-view__dot { width: 10px; height: 10px; flex: 0 0 10px; border-radius: 3px; }
+.table-view__group { display: flex; align-items: center; gap: 8px; padding: 12px 16px; }
+.table-view__dot { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 2px; }
 .table-view__group h2 { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; line-height: 20px; }
-.table-view__count { flex: 0 0 auto; color: var(--ref-muted); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
-.table-view__battery { display: flex; width: 118px; height: 9px; margin-left: auto; overflow: hidden; border-radius: 99px; background: #eceef6; }
+.table-view__count { flex: 0 0 auto; color: var(--ref-muted); font-size: 12px; font-weight: 600; line-height: 16px; white-space: nowrap; }
+.table-view__battery { display: flex; width: 120px; height: 8px; flex: 0 0 auto; margin-left: auto; overflow: hidden; border-radius: var(--radius-pill); background: #eceef6; }
 :root[data-theme="dark"] .table-view__battery { background: var(--color-surface-muted); }
 .table-view__battery i { display: block; height: 100%; }
 .table-view__battery .is-done { background: var(--color-status-done); }
 .table-view__battery .is-doing { background: var(--color-status-doing); }
 .table-view__battery .is-todo { background: var(--color-status-todo); }
-.table-view__error { margin: 0 16px 8px; color: var(--color-danger-text); font-size: var(--font-size-13); }
+.table-view__error { margin: 0 16px 8px; color: var(--color-danger-text); font-size: var(--font-size-13); line-height: 20px; }
 
-.table-view__scroll { overflow-x: auto; }
+/* Largura mínima cresce com as colunas próprias (200 do Nome + fixas +
+   160 por própria): sem isso, em tablet as fixas somavam a largura toda
+   e o Nome ia a 0px. Abaixo disso a tabela rola, Nome grudado à esquerda. */
+@media (min-width: 641px) {
+  .table-view__table:has(> thead th:nth-child(6)) { min-width: 800px; }
+  .table-view__table:has(> thead th:nth-child(7)) { min-width: 960px; }
+  .table-view__table:has(> thead th:nth-child(8)) { min-width: 1120px; }
+  .table-view__table:has(> thead th:nth-child(9)) { min-width: 1280px; }
+  .table-view__table:has(> thead th:nth-child(10)) { min-width: 1440px; }
+  .table-view__table:has(> thead th:nth-child(11)) { min-width: 1600px; }
+  .table-view__table:has(> thead th:nth-child(12)) { min-width: 1760px; }
+}
+.table-view .table-view__table:has(.table-view__empty) { min-width: 0; }
+.table-view__scroll { overflow-x: auto; overscroll-behavior-x: contain; }
 .table-view__table { width: 100%; min-width: 680px; border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: 14px; }
 .table-view__table th,
-.table-view__table td { height: 46px; padding: 0 8px; border-bottom: 1px solid var(--ref-row-border); text-align: left; vertical-align: middle; white-space: nowrap; }
-.table-view__table thead th { height: 32px; padding-bottom: 7px; border-bottom: 0; background: var(--color-surface); color: var(--ref-muted); font-size: 11.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+.table-view__table td { height: 48px; padding: 0 8px; border-bottom: 1px solid var(--ref-row-border); text-align: left; vertical-align: middle; white-space: nowrap; }
+.table-view__table thead th { height: 32px; padding-bottom: 8px; border-bottom: 0; background: var(--color-surface); color: var(--ref-muted); font-size: 12px; font-weight: 700; line-height: 16px; letter-spacing: 0.05em; text-transform: uppercase; }
 .table-view__table td, .table-view__table th { transition: background-color 120ms ease; }
 .table-view__table tbody tr:hover td,
 .table-view__table tbody tr:hover th.is-sticky { background: var(--ref-hover); }
-.table-view__table .is-sticky { position: sticky; left: 0; z-index: 2; min-width: 200px; background: var(--color-surface); }
+.table-view__table .is-sticky { position: sticky; left: 0; z-index: 2; min-width: 200px; background: var(--color-surface); box-shadow: 8px 0 8px -8px rgb(0 0 0 / 18%); }
 .table-view__table thead th.is-sticky { z-index: 3; padding-left: 16px; }
 .table-view__table th:nth-child(2) { width: 128px; }
-.table-view__table th:nth-child(3) { width: 136px; text-align: center; }
+/* Prazo com hora ("31/12/2026 23:59" = 127px a 14px tabular): 160px de
+   coluna deixam 144px úteis, a hora nunca cai no ellipsis. */
+.table-view__table th:nth-child(3) { width: 160px; text-align: center; }
 .table-view__table th:nth-child(4) { width: 104px; text-align: center; }
 .table-view__table th:nth-child(n + 5):not(.is-add) { width: 160px; }
-.table-view__table th.is-add { width: 52px; text-align: center; }
+.table-view__table th.is-add { width: 48px; padding: 0; text-align: center; }
 .table-view__table td { overflow: hidden; text-overflow: ellipsis; }
 
-.table-view__name button { width: 100%; min-height: 44px; padding: 0 8px 0 16px; border: 0; background: transparent; color: inherit; font: inherit; font-weight: 550; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.table-view__name button { width: 100%; min-height: 44px; padding: 0 8px 0 16px; border: 0; background: transparent; color: inherit; font: inherit; font-weight: 600; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 .table-view__name.is-done button { color: var(--ref-muted); text-decoration: line-through; }
 .table-view__table td.is-full { padding: 0; text-align: center; }
-.table-view__status { display: flex; align-items: center; justify-content: center; width: 100%; height: 46px; min-width: 104px; border: 0; border-radius: 0; font: inherit; font-size: 13px; font-weight: 650; color: #1f2126; text-align: center; appearance: none; cursor: pointer; }
+.table-view__status { display: flex; align-items: center; justify-content: center; width: 100%; height: 48px; min-width: 104px; border: 0; border-radius: 0; font: inherit; font-size: 13px; font-weight: 600; color: #1f2126; text-align: center; appearance: none; cursor: pointer; }
 .table-view__status.is-todo { background: var(--color-status-todo); }
 .table-view__status.is-doing { background: var(--color-status-doing); }
 .table-view__status.is-done { background: var(--color-status-done); color: #06351f; }
 .table-view__status.is-archived { background: #757575; color: #fff; }
-.table-view__priority { display: inline-flex; align-items: center; justify-content: center; min-width: 64px; padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; line-height: 16px; }
+.table-view__priority { display: inline-flex; align-items: center; justify-content: center; min-width: 64px; padding: 4px 8px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 700; line-height: 16px; }
 .table-view__priority.is-high { background: #ffe3e9; color: #b3122f; }
 .table-view__priority.is-medium { background: #fff1dc; color: #9a5b00; }
 .table-view__priority.is-low { background: #e4f7ee; color: #067a47; }
 :root[data-theme="dark"] .table-view__priority.is-high { background: var(--color-danger-soft); color: var(--color-danger-text); }
 :root[data-theme="dark"] .table-view__priority.is-medium { background: var(--color-warning-soft); color: var(--color-warning-text); }
 :root[data-theme="dark"] .table-view__priority.is-low { background: var(--color-success-soft); color: var(--color-success-text); }
-.table-view__due { text-align: center; color: var(--color-text-muted); font-weight: 550; font-variant-numeric: tabular-nums; }
-.table-view__due.is-late { color: var(--color-danger-text); font-weight: 700; }
-.table-view__empty { padding: 28px 16px !important; color: var(--color-text-muted); text-align: center; }
+.table-view__table td.table-view__due { overflow: visible; text-overflow: clip; text-align: center; color: var(--color-text-muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+.table-view__table td.table-view__due.is-late { color: var(--color-danger-text); font-weight: 700; }
+/* Vazio digno: respiro de 32px, texto de apoio legível que quebra linha
+   em vez de truncar, sem linha dupla com o botão de adicionar. */
+/* Sem tarefas, cabeçalho de coluna flutuando não ajuda: some e o vazio
+   ocupa a largura toda (no celular o colSpan espremia o Nome a 43px). */
+.table-view__table:has(.table-view__empty) thead { display: none; }
+.table-view__table td.table-view__empty { height: auto; padding: 32px 16px !important; border-bottom: 0; overflow: visible; text-overflow: clip; white-space: normal; color: var(--color-text-muted); font-size: 13px; font-weight: 500; line-height: 20px; text-align: center; }
 
 .table-view__column-head { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; }
 .table-view__column-head button,
-.table-view__table th.is-add button { min-width: 36px; min-height: 32px; border: 0; border-radius: 8px; background: transparent; color: var(--ref-muted); font-size: 17px; cursor: pointer; }
+.table-view__table th.is-add button { min-width: 32px; min-height: 32px; padding: 0; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--ref-muted); font-size: 16px; line-height: 20px; cursor: pointer; }
 .table-view__column-head button:hover,
 .table-view__table th.is-add button:hover { background: var(--ref-hover); color: var(--color-text); }
 .table-view__confirm-delete { color: var(--color-danger-text) !important; font-size: 12px !important; font-weight: 700; text-transform: none; letter-spacing: 0; }
 .table-view__cell { width: 100%; min-height: 44px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 .table-view__table input,
-.table-view__table select:not(.table-view__status) { width: 100%; min-width: 0; min-height: 40px; box-sizing: border-box; border: 1px solid var(--color-focus); border-radius: 8px; background: var(--color-surface); color: var(--color-text); font: inherit; }
+.table-view__table select:not(.table-view__status) { width: 100%; min-width: 0; min-height: 44px; box-sizing: border-box; border: 1px solid var(--color-focus); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); font: inherit; }
 .table-view button:focus-visible,
 .table-view input:focus-visible,
 .table-view select:focus-visible { outline: 3px solid var(--color-focus); outline-offset: -3px; }
 
-.table-view__new-column { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 12px 16px; padding: 14px 16px; border: 1px solid var(--ref-border); border-radius: 12px; background: var(--color-bg); }
-.table-view__new-column label { display: grid; gap: 4px; min-width: 0; flex: 1 1 140px; font-size: 12px; font-weight: 600; color: var(--color-text-muted); }
+.table-view__new-column { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 12px 16px; padding: 16px; border: 1px solid var(--ref-border); border-radius: var(--radius-lg); background: var(--color-bg); }
+.table-view__new-column label { display: grid; gap: 4px; min-width: 0; flex: 1 1 144px; font-size: 12px; font-weight: 600; line-height: 16px; color: var(--color-text-muted); }
 .table-view__new-column input,
-.table-view__new-column select { width: 100%; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid #dfe3ee; border-radius: 8px; background: var(--color-surface); color: var(--color-text); font: inherit; font-size: 16px; }
-:root[data-theme="dark"] .table-view__new-column input,
-:root[data-theme="dark"] .table-view__new-column select { border-color: var(--color-border-strong); }
-.table-view__new-column button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 8px; background: var(--color-action); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.table-view__new-column select { width: 100%; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: 16px; }
+.table-view__new-column button { min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--radius-md); background: var(--color-action); color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .table-view__new-column button[type="button"] { background: var(--color-surface-muted); color: var(--color-text); }
-.table-view__add { display: block; width: 100%; min-height: 44px; padding: 10px 16px; border: 0; border-top: 1px solid var(--ref-row-border); background: transparent; color: var(--ref-muted); font: inherit; font-weight: 550; text-align: left; cursor: pointer; transition: background-color 120ms ease, color 120ms ease; }
+.table-view__add { display: block; width: 100%; min-height: 44px; padding: 8px 16px; border: 0; border-top: 1px solid var(--ref-row-border); background: transparent; color: var(--ref-muted); font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; transition: background-color 120ms ease, color 120ms ease; }
 .table-view__add:hover { background: var(--ref-hover); color: var(--color-action-text); }
 .table-view__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 @media (max-width: 640px) {
-  .table-view { border-radius: 8px; box-shadow: 0 1px 3px rgb(41 47 76 / 6%); }
-  .table-view__group { padding: 12px 12px 10px; gap: 8px; }
-  .table-view__group h2 { font-size: 15px; font-weight: 800; }
-  .table-view__battery { width: 64px; height: 8px; }
-  .table-view__table { min-width: 600px; font-size: 13.5px; }
+  .table-view { box-shadow: 0 1px 3px rgb(41 47 76 / 6%); }
+  .table-view__group { padding: 12px 16px 8px; }
+  .table-view__battery { width: 64px; }
+  /* Só Nome + Status no celular: prazo, prioridade, colunas próprias e o
+     "+" ficam no desktop/inspetor. Antes as próprias vazavam cortadas e
+     espremiam o Nome a 0px; agora a tabela cabe exata, sem rolagem. */
+  .table-view__scroll { overflow-x: hidden; }
+  .table-view__table { min-width: 0; width: 100%; }
+  .table-view__table th:nth-child(n + 3),
+  .table-view__table td:nth-child(n + 3) { display: none; }
   .table-view__table th, .table-view__table td { height: 56px; }
   .table-view__table thead th { height: 32px; }
-  .table-view__table .is-sticky { min-width: 148px; max-width: 168px; box-shadow: 6px 0 8px -6px rgb(0 0 0 / 25%); }
-  .table-view__name button { padding-left: 12px; }
+  .table-view__table .is-sticky { min-width: 0; box-shadow: none; }
   .table-view__table th:nth-child(2) { width: 96px; }
-  .table-view__status { height: 56px; min-width: 80px; font-size: 12.5px; font-weight: 700; }
+  .table-view__status { height: 56px; min-width: 0; }
   .table-view__table input, .table-view__table select { font-size: 16px; }
-  .table-view__new-column { margin: 10px 12px; padding: 12px; }
-}
-
-/* QA visual: no celular, Nome + Status cabem sem coluna vazando cortada;
-   prazo e prioridade continuam no inspetor e no desktop. */
-@media (max-width: 640px) {
-  .table-view__table { min-width: 0; width: 100%; }
-  .table-view__table th:nth-child(3),
-  .table-view__table td:nth-child(3),
-  .table-view__table th:nth-child(4),
-  .table-view__table td:nth-child(4) { display: none; }
+  .table-view__new-column { margin: 8px 16px; padding: 12px; }
 }

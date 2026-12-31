@@ -191,41 +191,154 @@
 .dashboard{gap:16px}
 .dashboard .ui-panel{border:1px solid #e6e9f2;border-radius:12px;background:var(--color-surface);box-shadow:var(--shadow-sm)}
 :root[data-theme="dark"] .dashboard .ui-panel{border-color:var(--color-border)}
-.dashboard-cards{gap:14px}
+.dashboard-cards{gap:16px}
 .dashboard-card{position:relative;overflow:hidden}
 .dashboard-card::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:var(--color-action)}
 .dashboard-card--red::before{background:#e2445c}.dashboard-card--green::before{background:#00c875}.dashboard-card--purple::before{background:#a25ddc}
-.dashboard-card .ui-panel__body{gap:2px;padding:14px 16px 14px 20px}
+.dashboard-card .ui-panel__body{gap:4px;padding:16px 16px 16px 16px}
 .dashboard-card__label{order:-1;text-transform:uppercase;letter-spacing:.05em;font-size:12px}
-.dashboard-card__value{font-size:28px;letter-spacing:-.03em;margin:2px 0}
+.dashboard-card__value{font-size:28px;letter-spacing:-.03em;margin:4px 0}
 .dashboard-card--blue .dashboard-card__value{color:var(--color-action-text)}
 .dashboard-card--green .dashboard-card__value{color:#00a35c}
 .dashboard-card--purple .dashboard-card__value{color:#8b46c7}
-.dashboard-card__detail{color:var(--color-text-muted);font-size:12.5px}
-.dashboard .ui-panel__header{padding:14px 16px 0}
+.dashboard-card__detail{color:var(--color-text-muted);font-size: 12px}
+.dashboard .ui-panel__header{padding:16px 16px 0}
 .dashboard .ui-panel__title{font-size:16px;letter-spacing:-.01em}
 .dashboard .ui-panel__body{padding:12px 16px 16px}
-.dashboard-battery{gap:10px}
+.dashboard-battery{gap:8px}
 .dashboard-battery__bar{height:12px;border-radius:99px;background:#eceef6}
 :root[data-theme="dark"] .dashboard-battery__bar{background:var(--color-surface-muted)}
-.dashboard-battery__legend{font-size:13px;gap:8px 20px}
+.dashboard-battery__legend{font-size:13px;gap:8px 16px}
 .dashboard-battery__dot{width:10px;height:10px;border-radius:3px}
 .dashboard-boards{gap:12px}
 @media(min-width:900px){.dashboard-boards{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.dashboard-board{gap:8px;padding:14px 16px;border-color:#e6e9f2;border-inline-start-width:4px;border-radius:12px}
+.dashboard-board{gap:8px;padding:16px 16px;border-color:#e6e9f2;border-inline-start-width:4px;border-radius:12px}
 .dashboard-board__head h3{font-size:16px}
 .dashboard-board__dot{width:10px;height:10px;border-radius:3px}
-.dashboard-board__open{background:#eef1fa;color:#005bb5;border-radius:99px;padding:2px 9px}
+.dashboard-board__open{background:#eef1fa;color:#005bb5;border-radius:99px;padding:4px 8px}
 :root[data-theme="dark"] .dashboard-board__open{background:var(--color-action-soft);color:var(--color-action-text)}
 .dashboard-board .dashboard-battery__bar{height:9px}
 .dashboard-empty{display:grid;place-items:center;min-height:160px;max-width:440px;margin:8px auto;padding:24px;border:1px dashed #dfe3ee;border-radius:12px;background:#fbfcfe;text-align:center}
 :root[data-theme="dark"] .dashboard-empty{background:var(--color-surface-muted)}
 .dashboard-export .ui-button{min-height:44px;border-radius:8px;font-weight:600}
 @media(max-width:640px){
- .dashboard{gap:12px}.dashboard-cards{gap:10px}
+ .dashboard{gap:12px}.dashboard-cards{gap:8px}
  .dashboard-card .ui-panel__body{padding:12px 12px 12px 16px}
  .dashboard-card__value{font-size:26px}.dashboard-card__detail{font-size:12px}
- .dashboard .ui-panel__body{padding:10px 12px 14px}
+ .dashboard .ui-panel__body{padding:8px 12px 16px}
  .dashboard-board{padding:12px}
  .dashboard-export .ui-button{flex-basis:100%}
+}
+
+/* ===== Diagramação: padding único, escala 4/8, apoio legível =====
+   Um só respiro por faixa: 16px no desktop, 12px no celular.
+   Título do painel, corpo, cartões e linhas de quadro começam
+   todos no mesmo eixo esquerdo dentro de cada faixa. */
+.dashboard { gap: 16px; }
+.dashboard .ui-panel {
+  border-color: var(--color-border);
+  border-radius: 12px;
+}
+.dashboard-cards { gap: 16px; }
+.dashboard .ui-panel__header { padding: 16px 16px 0; }
+.dashboard .ui-panel__title { font-size: 16px; line-height: 20px; }
+.dashboard .ui-panel__description {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--color-text-muted);
+}
+.dashboard .ui-panel__body { padding: 16px; }
+/* Depois da regra geral, para o cartão não herdar topo diferente. */
+.dashboard .dashboard-card .ui-panel__body { gap: 4px; padding: 16px; }
+.dashboard-card__label {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-muted);
+}
+.dashboard-card__value { margin: 0; font-size: 28px; line-height: 32px; }
+.dashboard-card__detail {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-muted);
+}
+/* Verde de sucesso com contraste de texto (6,62:1), não só de enfeite. */
+.dashboard-card--green .dashboard-card__value { color: var(--color-success-text); }
+:root[data-theme="dark"] .dashboard-card--purple .dashboard-card__value { color: #c39af0; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .dashboard-card--purple .dashboard-card__value { color: #c39af0; }
+}
+
+.dashboard-battery { gap: 8px; }
+.dashboard-battery__bar { height: 12px; border-radius: 999px; }
+.dashboard-battery__legend {
+  gap: 8px 16px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-muted);
+}
+.dashboard-battery__legend li { gap: 8px; }
+.dashboard-battery__dot { width: 8px; height: 8px; border-radius: 2px; }
+
+.dashboard-boards { gap: 16px; }
+.dashboard-board {
+  gap: 8px;
+  padding: 16px;
+  border-color: var(--color-border);
+  border-inline-start-width: 4px;
+  border-radius: 12px;
+}
+.dashboard-board__head { gap: 8px; }
+.dashboard-board__head h3 { font-size: 16px; line-height: 20px; }
+.dashboard-board__dot { width: 8px; height: 8px; border-radius: 2px; }
+.dashboard-board__open {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 16px;
+  background: var(--color-surface-muted);
+  color: var(--color-action-text);
+}
+.dashboard-board__meta {
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--color-text-muted);
+}
+.dashboard-empty {
+  min-height: 160px;
+  padding: 24px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-text-muted);
+}
+:root[data-theme="dark"] .dashboard-empty { border-color: #3d3d3d; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .dashboard-empty { border-color: #3d3d3d; }
+}
+.dashboard-export { gap: 16px; }
+.dashboard-export .ui-button {
+  min-height: 44px;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 16px;
+}
+
+@media (max-width: 640px) {
+  .dashboard { gap: 12px; }
+  .dashboard-cards { gap: 12px; }
+  .dashboard .ui-panel__header { padding: 12px 12px 0; }
+  .dashboard .ui-panel__body { padding: 12px; }
+  .dashboard .dashboard-card .ui-panel__body { padding: 12px; }
+  /* "Concluídas na semana" quebra em 2 linhas: reserva igual nos
+     4 cartões, para as duas fileiras terem a mesma altura. */
+  .dashboard-card__label { min-height: 32px; }
+  .dashboard-boards { gap: 12px; }
+  .dashboard-board { padding: 12px; }
+  .dashboard-empty { min-height: 128px; padding: 16px; }
+  .dashboard-export { gap: 12px; }
+  .dashboard-export .ui-button { flex-basis: 100%; }
 }
